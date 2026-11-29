@@ -9,6 +9,8 @@
   :dependencies [[techascent/tech.ml.dataset "8.024"]
                  [org.clojure/clojure "1.12.5"]]
   :profiles {:dev {:cloverage    {:runner :midje}
+                   ;; generator namespaces live in dev; not a test path, so midje does not load dev scripts
+                   :resource-paths ["dev"]
                    :dependencies [[org.clojure/clojure "1.13.0-alpha6"]
                                   [midje "1.10.10"]
                                   [org.scicloj/clay "2.0.20"]
