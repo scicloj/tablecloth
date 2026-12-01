@@ -2,23 +2,12 @@
   (:require [tablecloth.utils.codegen :refer [do-lift]]
             [tech.v3.datatype.functional]))
 
-(defn get-meta [fn-sym]
-  (-> fn-sym resolve meta))
-
-(defn get-arglists [fn-sym]
-  (-> fn-sym get-meta :arglists))
-
-(defn get-docstring [fn-sym]
-  (-> fn-sym get-meta :doc))
-
 (defn lift-op
-  ([fn-sym]
-   (lift-op fn-sym nil))
-  ([fn-sym {:keys [new-args]}]
+  ([fn-sym fn-meta]
+   (lift-op fn-sym fn-meta nil))
+  ([fn-sym {docstring :doc original-args :arglists} {:keys [new-args]}]
    (let [defn (symbol "defn")
          let  (symbol "let")
-         docstring (get-docstring fn-sym)
-         original-args (get-arglists fn-sym)
          sort-by-arg-count (fn [argslist]
                              (sort #(< (count %1) (count %2)) argslist))]
      (if new-args
