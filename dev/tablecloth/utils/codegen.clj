@@ -1,7 +1,7 @@
 (ns tablecloth.utils.codegen
   (:import [java.io Writer])
-  (:require [tech.v3.datatype.export-symbols :as exporter]
-            [clojure.java.io :as io]))
+  (:require [clojure.java.io :as io]
+            [clojure.pprint]))
 
 (defn- writeln!
   ^Writer [^Writer writer strdata & strdatas]
@@ -30,11 +30,20 @@
           {}
           serialized-lift-fn-lookup))
 
-(defn get-lifted [lift-fn-lookup source-ns]
-  (let [fun-mappings (ns-publics source-ns)]
-    (map (fn [[fnsym {:keys [lift-fn optional-args]}]]
-           (lift-fn (symbol (name source-ns) (name fnsym)) optional-args))
-         (deserialize-lift-fn-lookup lift-fn-lookup))))
+(defn get-meta
+  "The metadata lift fns need from the var named by `fn-sym`."
+  [fn-sym]
+  (-> fn-sym resolve meta (select-keys [:doc :arglists])))
+
+(defn get-lifted
+  "Builds each lifted form. `get-meta` reads a var's metadata; inject it to test."
+  ([lift-fn-lookup source-ns]
+   (get-lifted lift-fn-lookup source-ns get-meta))
+  ([lift-fn-lookup source-ns get-meta]
+   (map (fn [[fnsym {:keys [lift-fn optional-args]}]]
+          (let [fn-sym (symbol (name source-ns) (name fnsym))]
+            (lift-fn fn-sym (get-meta fn-sym) optional-args)))
+        (deserialize-lift-fn-lookup lift-fn-lookup))))
 
 (defn namespace-to-path [ns-str]
   (-> ns-str
