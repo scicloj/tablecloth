@@ -62,6 +62,8 @@
       (contains-form? form 'tablecloth.api.columns/add-or-replace-column) => false)
     (fact "keeps the extra arguments after the dataset and selector"
       (set (map first (arities form))) => #{'[ds columns-selector] '[ds columns-selector options]})
+    (fact "passes the extra arguments to the operation"
+      (contains-form? form '(clojure.core/conj (clojure.core/apply clojure.core/vector selected-cols) options)) => true)
     (fact "documents the column limit"
       (nth form 2) => #"maximum of 1 columns")))
 
