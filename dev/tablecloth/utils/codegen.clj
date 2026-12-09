@@ -36,13 +36,14 @@
   (-> fn-sym resolve meta (select-keys [:doc :arglists])))
 
 (defn get-lifted
-  "Builds each lifted form. `get-meta` reads a var's metadata; inject it to test."
+  "Builds each lifted form, reading var metadata with `get-meta`.
+  `get-meta-override` replaces `get-meta`, so tests can supply metadata."
   ([lift-fn-lookup source-ns]
    (get-lifted lift-fn-lookup source-ns get-meta))
-  ([lift-fn-lookup source-ns get-meta]
+  ([lift-fn-lookup source-ns get-meta-override]
    (map (fn [[fnsym {:keys [lift-fn optional-args]}]]
           (let [fn-sym (symbol (name source-ns) (name fnsym))]
-            (lift-fn fn-sym (get-meta fn-sym) optional-args)))
+            (lift-fn fn-sym (get-meta-override fn-sym) optional-args)))
         (deserialize-lift-fn-lookup lift-fn-lookup))))
 
 (defn namespace-to-path [ns-str]
