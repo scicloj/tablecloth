@@ -38,7 +38,7 @@
       (contains-form? form '(src.ns/f x)) => true
       (contains-form? form '(clojure.core/apply src.ns/f x y more)) => true)
     (fact "wraps the result as a Tablecloth column"
-      (contains-form? form 'tablecloth.column.api.column/return-scalar-or-column) => true))
+      (contains-form? form 'tablecloth.column.internal/return-scalar-or-column) => true))
   (fact "an undocumented var gets an empty docstring"
     (nth (column-lift/lift-op 'src.ns/g {:arglists '([x])}) 2) => ""))
 
