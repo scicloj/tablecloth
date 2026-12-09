@@ -37,7 +37,7 @@
 (def steps
   "In order: each step reads the outputs of the steps before it."
   [(lift-step 'tablecloth.column.api.operators 'tech.v3.datatype.functional
-              'tablecloth.column.api.lift-operators '[tablecloth.column.api.column])
+              'tablecloth.column.api.lift-operators '[tablecloth.column.internal])
    (lift-step 'tablecloth.api.operators 'tablecloth.column.api.operators
               'tablecloth.api.lift-operators
               '[tablecloth.api.columns tablecloth.api.dataset tablecloth.api.utils tablecloth.api.aggregate])

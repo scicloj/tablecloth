@@ -36,7 +36,7 @@
                                           (if (nil? (get new-arg-lookup oldarg))
                                             oldarg
                                             (get new-arg-lookup oldarg))))]
-              (#'tablecloth.column.api.column/return-scalar-or-column ~'original-result)))))
+              (tablecloth.column.internal/return-scalar-or-column ~'original-result)))))
       `(~defn ~(symbol (name fn-sym)) 
         ~(or docstring "") 
         ~@(for [arg original-args
@@ -46,7 +46,7 @@
             `(~let [~'original-result ~(if (empty? rest-arg-expr)
                                         `(~fn-sym ~@explicit-args)
                                         `(apply ~fn-sym ~@explicit-args ~(second rest-arg-expr)))]
-              (#'tablecloth.column.api.column/return-scalar-or-column ~'original-result)))))))))
+              (tablecloth.column.internal/return-scalar-or-column ~'original-result)))))))))
 
 (def serialized-lift-fn-lookup
   {['<
