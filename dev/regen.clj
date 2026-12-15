@@ -1,8 +1,7 @@
 (ns regen
   "Regenerates Tablecloth's four generated API files. Run `clojure -M:regen` from the repo root."
   (:require [clojure.java.io :as io]
-            [tablecloth.utils.codegen :as codegen]
-            [tech.v3.datatype.export-symbols :as exporter])
+            [tablecloth.utils.codegen :as codegen])
   (:import [java.nio.file CopyOption Files StandardCopyOption]
            [java.nio.file.attribute FileAttribute]))
 
@@ -32,7 +31,7 @@
   (let [file (codegen/namespace-to-path target-ns)]
     {:ns target-ns
      :file file
-     :generate! #(exporter/write-api! template-ns target-ns file exclusions)}))
+     :generate! #(codegen/write-api! template-ns target-ns file exclusions)}))
 
 (def steps
   "In order: each step reads the outputs of the steps before it."

@@ -1,7 +1,9 @@
 (ns tablecloth.utils.codegen
-  (:import [java.io Writer])
+  (:import [java.io Writer]
+           [java.util.regex Pattern])
   (:require [clojure.java.io :as io]
-            [clojure.pprint]))
+            [clojure.pprint]
+            [tech.v3.datatype.export-symbols :as exporter]))
 
 (defn- writeln!
   ^Writer [^Writer writer strdata & strdatas]
@@ -89,3 +91,37 @@
       (-> writer
            (write-pp f)
            (write-empty-ln!)))))
+
+(defn deprecation
+  "The :deprecated value of `v`, or of the source var it was exported from."
+  [v]
+  (let [m (meta v)]
+    (if (contains? m :deprecated)
+      (:deprecated m)
+      (when-let [{:keys [src-ns src-sym]} (:export-info m)]
+        (deprecation (requiring-resolve (symbol (name src-ns) (name src-sym))))))))
+
+(defn deprecations
+  "Maps each deprecated public var name in `ns-sym` to its :deprecated value."
+  [ns-sym]
+  (into (sorted-map)
+        (keep (fn [[sym v]] (when-some [d (deprecation v)] [sym d])))
+        (ns-publics ns-sym)))
+
+(defn mark-deprecated
+  "Adds `^{:deprecated ...}` to the top-level def of each name in `deprecations`."
+  [src deprecations]
+  (reduce-kv
+   (fn [src sym d]
+     (let [m (re-matcher (re-pattern (str "(?m)^\\((def|defn|defmacro) (" (Pattern/quote (name sym)) ")(?=\\s)")) src)]
+       (when-not (.find m)
+         (throw (ex-info (str "No generated form for deprecated " sym) {:sym sym})))
+       (str (subs src 0 (.start m 2)) "^" (pr-str {:deprecated d}) " " (subs src (.start m 2)))))
+   src
+   deprecations))
+
+(defn write-api!
+  "Upstream `exporter/write-api!`, plus the :deprecated metadata it drops."
+  [src-ns dst-ns file exclusions]
+  (exporter/write-api! src-ns dst-ns file exclusions)
+  (spit file (mark-deprecated (slurp file) (deprecations src-ns))))
