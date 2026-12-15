@@ -2,7 +2,8 @@
   (:require [tablecloth.utils.codegen :as codegen]
             [tablecloth.column.api.lift-operators :as column-lift]
             [tablecloth.api.lift-operators :as ds-lift]
-            [midje.sweet :refer [fact facts =>]]))
+            [tablecloth.api]
+            [midje.sweet :refer [fact facts => throws]]))
 
 (defn- arities [defn-form] (drop 3 defn-form))
 
@@ -71,3 +72,35 @@
   => {:make-aggregator? true}
   (get-in (codegen/deserialize-lift-fn-lookup ds-lift/serialized-lift-fn-lookup) ['+ :optional-args])
   => {:return-ds? true})
+
+(def ^{:deprecated "Use `inc` instead."} old-inc inc)
+
+(facts "deprecation"
+  (fact "reads a var's own :deprecated"
+    (codegen/deprecation #'old-inc) => "Use `inc` instead.")
+  (fact "follows an exported var to its source"
+    (codegen/deprecation (with-meta 'x {:export-info {:src-ns 'tablecloth.codegen-test :src-sym 'old-inc}}))
+    => "Use `inc` instead."
+    (codegen/deprecation #'tablecloth.api.api-template/write-nippy!) => true)
+  (fact "nil when not deprecated"
+    (codegen/deprecation #'inc) => nil))
+
+(facts "mark-deprecated"
+  (let [src "(defn f\n  ([x]\n  (a/f x)))\n\n\n(defn f2\n  ([x]\n  (a/f2 x)))\n\n\n(def g a/g)\n"]
+    (fact "adds metadata to the named defn and def, leaving the rest untouched"
+      (codegen/mark-deprecated src {'f true 'g "Use `h`."})
+      => "(defn ^{:deprecated true} f\n  ([x]\n  (a/f x)))\n\n\n(defn f2\n  ([x]\n  (a/f2 x)))\n\n\n(def ^{:deprecated \"Use `h`.\"} g a/g)\n")
+    (fact "no deprecations, no change"
+      (codegen/mark-deprecated src {}) => src)
+    (fact "a deprecated name with no form fails loudly"
+      (codegen/mark-deprecated src {'missing true}) => (throws clojure.lang.ExceptionInfo))))
+
+(fact "the generated tablecloth.api keeps every deprecated source var deprecated"
+  (into {} (for [v [#'tablecloth.api/add-or-replace-column #'tablecloth.api/add-or-replace-columns
+                    #'tablecloth.api/write-csv! #'tablecloth.api/write-nippy! #'tablecloth.api/read-nippy]]
+             [(:name (meta v)) (:deprecated (meta v))]))
+  => {'add-or-replace-column "Use `add-column` instead."
+      'add-or-replace-columns "Use `add-columns` instead."
+      'write-csv! "Use `write!` instead."
+      'write-nippy! true
+      'read-nippy true})
