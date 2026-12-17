@@ -53,6 +53,7 @@ First, let's require main namespace and define dataset used in most examples:
 
 
 (require '[tablecloth.api :as tc]
+         '[tablecloth.column.api :as tcc]
          '[tech.v3.datatype.functional :as dfn])
 (def DS (tc/dataset {:V1 (take 9 (cycle [1 2]))
                      :V2 (range 1 10)
@@ -1781,7 +1782,7 @@ If you want to select `:V2` values which are lower than or equal mean in grouped
 (-> DS
     (tc/group-by :V4)
     (tc/select-rows (fn [row] (<= (:V2 row) (:mean row)))
-                     {:pre {:mean #(tech.v3.datatype.functional/mean (% :V2))}})
+                     {:pre {:mean #(tcc/mean (% :V2))}})
     (tc/ungroup))
 
 
@@ -1799,7 +1800,7 @@ Drop values lower than or equal `:V2` column mean in grouped dataset.
 (-> DS
     (tc/group-by :V4)
     (tc/drop-rows (fn [row] (<= (:V2 row) (:mean row)))
-                   {:pre {:mean #(tech.v3.datatype.functional/mean (% :V2))}})
+                   {:pre {:mean #(tcc/mean (% :V2))}})
     (tc/ungroup))
 
 
@@ -2600,7 +2601,7 @@ Replace missing with a function (mean)
 ")
 
 
-(tc/replace-missing DSm2 :a :value tech.v3.datatype.functional/mean)
+(tc/replace-missing DSm2 :a :value tcc/mean)
 
 
 (md "
@@ -2668,7 +2669,7 @@ We can use a function which is applied after applying `:up` or `:down`
 ")
 
 
-(tc/replace-missing DSm2 [:a :b] :down tech.v3.datatype.functional/mean)
+(tc/replace-missing DSm2 [:a :b] :down tcc/mean)
 
 
 (md "
@@ -3594,7 +3595,7 @@ We can also calculate mean (aggregate values)
 
 (-> warpbreaks
     (tc/reorder-columns ["wool" "tension" "breaks"])
-    (tc/pivot->wider "wool" "breaks" {:fold-fn tech.v3.datatype.functional/mean}))
+    (tc/pivot->wider "wool" "breaks" {:fold-fn tcc/mean}))
 
 
 (md "
@@ -4951,13 +4952,13 @@ stocks
     (tc/group-by (fn [row]
                    {:symbol (:symbol row)
                     :year (tech.v3.datatype.datetime/long-temporal-field :years (:date row))}))
-    (tc/aggregate #(tech.v3.datatype.functional/mean (% :price)))
+    (tc/aggregate #(tcc/mean (% :price)))
     (tc/order-by [:symbol :year]))
 
 
 (-> stocks
     (tc/group-by (juxt :symbol #(tech.v3.datatype.datetime/long-temporal-field :years (% :date))))
-    (tc/aggregate #(tech.v3.datatype.functional/mean (% :price)))
+    (tc/aggregate #(tcc/mean (% :price)))
     (tc/rename-columns {:$group-name-0 :symbol
                         :$group-name-1 :year}))
 
@@ -5240,8 +5241,8 @@ or pure Clojure functions (much, much slower)
 (-> flights
     (tc/select-rows (fn [row] (and (= (get row "origin") "JFK")
                                    (= (get row "month") 6))))
-    (tc/aggregate {:m_arr #(dfn/mean (% "arr_delay"))
-                   :m_dep #(dfn/mean (% "dep_delay"))}))
+    (tc/aggregate {:m_arr #(tcc/mean (% "arr_delay"))
+                   :m_dep #(tcc/mean (% "dep_delay"))}))
 
 
 
@@ -5385,8 +5386,8 @@ or pure Clojure functions (much, much slower)
 (-> flights
     (tc/select-rows #(= (get % "carrier") "AA"))
     (tc/group-by ["origin" "dest" "month"])
-    (tc/aggregate [#(dfn/mean (% "arr_delay"))
-                   #(dfn/mean (% "dep_delay"))])
+    (tc/aggregate [#(tcc/mean (% "arr_delay"))
+                   #(tcc/mean (% "dep_delay"))])
     (tc/head 10))
 
 
@@ -5410,8 +5411,8 @@ or pure Clojure functions (much, much slower)
 (-> flights
     (tc/select-rows #(= (get % "carrier") "AA"))
     (tc/group-by ["origin" "dest" "month"])
-    (tc/aggregate [#(dfn/mean (% "arr_delay"))
-                   #(dfn/mean (% "dep_delay"))])
+    (tc/aggregate [#(tcc/mean (% "arr_delay"))
+                   #(tcc/mean (% "dep_delay"))])
     (tc/order-by ["origin" "dest" "month"])
     (tc/head 10))
 
@@ -5468,7 +5469,7 @@ DT
 
 (-> DT
     (tc/group-by [:ID])
-    (tc/aggregate-columns (complement #{:ID}) dfn/mean))
+    (tc/aggregate-columns (complement #{:ID}) tcc/mean))
 
 
 
@@ -5491,7 +5492,7 @@ DT
 (-> flights
     (tc/select-rows #(= (get % "carrier") "AA"))
     (tc/group-by ["origin" "dest" "month"])
-    (tc/aggregate-columns ["arr_delay" "dep_delay"] dfn/mean)
+    (tc/aggregate-columns ["arr_delay" "dep_delay"] tcc/mean)
     (tc/head 6))
 
 
@@ -6276,7 +6277,7 @@ Summarise several columns
 ")
 
 
-(tc/aggregate-columns DS [:V1 :V2] dfn/mean)
+(tc/aggregate-columns DS [:V1 :V2] tcc/mean)
 
 
 (md "
@@ -6288,7 +6289,7 @@ Summarise several columns by group
 
 (-> DS
     (tc/group-by [:V4])
-    (tc/aggregate-columns [:V1 :V2] dfn/mean))
+    (tc/aggregate-columns [:V1 :V2] tcc/mean))
 
 
 (md "
@@ -6302,7 +6303,7 @@ Summarise with more than one function by group
     (tc/group-by [:V4])
     (tc/aggregate-columns [:V1 :V2] (fn [col]
                                        {:sum (dfn/sum col)
-                                        :mean (dfn/mean col)})))
+                                        :mean (tcc/mean col)})))
 
 
 (md "
@@ -6312,7 +6313,7 @@ Summarise using a condition
 
 (-> DS
     (tc/select-columns :type/numerical)
-    (tc/aggregate-columns :all dfn/mean))
+    (tc/aggregate-columns :all tcc/mean))
 
 
 (md "
