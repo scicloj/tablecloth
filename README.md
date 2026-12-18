@@ -52,7 +52,8 @@ The old documentation (till the end of 2023) is [here](https://scicloj.github.io
 ## Usage example
 
 ```{clojure}
-(require '[tablecloth.api :as tc])
+(require '[tablecloth.api :as tc]
+         '[tablecloth.column.api :as tcc])
 ```
 
 
@@ -62,7 +63,7 @@ The old documentation (till the end of 2023) is [here](https://scicloj.github.io
     (tc/group-by (fn [row]
                     {:symbol (:symbol row)
                      :year (tech.v3.datatype.datetime/long-temporal-field :years (:date row))}))
-    (tc/aggregate #(tech.v3.datatype.functional/mean (% :price)))
+    (tc/aggregate #(tcc/mean (% :price)))
     (tc/order-by [:symbol :year])
     (tc/head 10))
 ```
