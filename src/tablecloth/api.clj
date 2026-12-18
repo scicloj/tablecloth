@@ -2020,23 +2020,6 @@ The new columns are appropriately named and typed, maintaining the type consiste
   (tablecloth.api.order-by/order-by ds columns-or-fn comparators options)))
 
 
-(defn percentiles
-  "Applies the operation tablecloth.column.api.operators/percentiles to the columns selected by
-      `columns-selector` and returns a new ds with the the result in
-      `target-col`. This operation takes a maximum of 1 columns, so
-         `columns-selector` can yield no more than that many columns.
-      
-      `columns-selector can be:
-      - name
-      - sequence of names
-      - map of names with new names (rename)
-      - function which filter names (via column metadata)"
-  ([ds target-col columns-selector percentages options]
-  (tablecloth.api.operators/percentiles ds target-col columns-selector percentages options))
-  ([ds target-col columns-selector percentages]
-  (tablecloth.api.operators/percentiles ds target-col columns-selector percentages)))
-
-
 (defn pivot->longer
   "`tidyr` pivot_longer api"
   ([ds]
