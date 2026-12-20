@@ -5,15 +5,6 @@
             [tablecloth.api.aggregate :refer [aggregate]]
             [tablecloth.utils.codegen :refer [do-lift]]))
 
-(defn get-meta [fn-sym]
-  (-> fn-sym resolve meta))
-
-(defn get-arglists [fn-sym]
-  (-> fn-sym get-meta :arglists))
-
-(defn get-docstring [fn-sym]
-  (-> fn-sym get-meta :docstring))
-
 (defn max-cols-allowed [arglists]
   (let [col-symbol-set #{'x 'y 'z}
         longest-arglist (reduce
@@ -35,9 +26,8 @@
                  (apply vector (clojure.set/difference (set arglist) #{'x 'y 'z '& 'args}))))]
     (->> arglists (map convert-arglist) set (apply list))))
 
-(defn build-docstring [fn-sym]
-  (let [original-docstring (get-docstring fn-sym)
-        max-allowed (max-cols-allowed (get-arglists fn-sym))]
+(defn build-docstring [fn-sym arglists]
+  (let [max-allowed (max-cols-allowed arglists)]
 
     (format 
      "Applies the operation %s to the columns selected by
@@ -62,17 +52,16 @@
     the result in the target column.
 
     Resulting signature:
-    (lift-op [fn-sym]) => (fn [ds columns-selector target-col] ...)"
-  [fn-sym {:keys [return-ds? make-aggregator?]
-           :or {return-ds? false
-                make-aggregator? false}}]
+    (lift-op [fn-sym fn-meta opts]) => (fn [ds columns-selector target-col] ...)"
+  [fn-sym {:keys [arglists]} {:keys [return-ds? make-aggregator?]
+                              :or {return-ds? false
+                                   make-aggregator? false}}]
   (let [defn (symbol "defn")
         let (symbol "let")
-        arglists (get-arglists fn-sym)
         max-cols (max-cols-allowed arglists)
         lifted-arglists (convert-arglists arglists return-ds?)
         new-fn-sym (symbol (name fn-sym))
-        new-docstring (build-docstring fn-sym)]
+        new-docstring (build-docstring fn-sym arglists)]
     `(~defn ~new-fn-sym
       ~new-docstring
       ~@(for [args lifted-arglists]
