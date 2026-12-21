@@ -53,7 +53,7 @@ First, let's require main namespace and define dataset used in most examples:
 
 
 (require '[tablecloth.api :as tc]
-         '[tech.v3.datatype.functional :as dfn])
+         '[tablecloth.column.api :as tcc])
 (def DS (tc/dataset {:V1 (take 9 (cycle [1 2]))
                      :V2 (range 1 10)
                      :V3 (take 9 (cycle [0.5 1.0 1.5]))
@@ -225,7 +225,7 @@ Create dataset using macro `let-dataset` to simulate R `tibble` function. Each b
 
 (tc/let-dataset [x (range 1 6)
                   y 1
-                  z (dfn/+ x y)])
+                  z (tcc/+ x y)])
 
 
 (md "
@@ -1781,7 +1781,7 @@ If you want to select `:V2` values which are lower than or equal mean in grouped
 (-> DS
     (tc/group-by :V4)
     (tc/select-rows (fn [row] (<= (:V2 row) (:mean row)))
-                     {:pre {:mean #(tech.v3.datatype.functional/mean (% :V2))}})
+                     {:pre {:mean #(tcc/mean (% :V2))}})
     (tc/ungroup))
 
 
@@ -1799,7 +1799,7 @@ Drop values lower than or equal `:V2` column mean in grouped dataset.
 (-> DS
     (tc/group-by :V4)
     (tc/drop-rows (fn [row] (<= (:V2 row) (:mean row)))
-                   {:pre {:mean #(tech.v3.datatype.functional/mean (% :V2))}})
+                   {:pre {:mean #(tcc/mean (% :V2))}})
     (tc/ungroup))
 
 
@@ -2600,7 +2600,7 @@ Replace missing with a function (mean)
 ")
 
 
-(tc/replace-missing DSm2 :a :value tech.v3.datatype.functional/mean)
+(tc/replace-missing DSm2 :a :value tcc/mean)
 
 
 (md "
@@ -2668,7 +2668,7 @@ We can use a function which is applied after applying `:up` or `:down`
 ")
 
 
-(tc/replace-missing DSm2 [:a :b] :down tech.v3.datatype.functional/mean)
+(tc/replace-missing DSm2 [:a :b] :down tcc/mean)
 
 
 (md "
@@ -3594,7 +3594,7 @@ We can also calculate mean (aggregate values)
 
 (-> warpbreaks
     (tc/reorder-columns ["wool" "tension" "breaks"])
-    (tc/pivot->wider "wool" "breaks" {:fold-fn tech.v3.datatype.functional/mean}))
+    (tc/pivot->wider "wool" "breaks" {:fold-fn tcc/mean}))
 
 
 (md "
@@ -4951,13 +4951,13 @@ stocks
     (tc/group-by (fn [row]
                    {:symbol (:symbol row)
                     :year (tech.v3.datatype.datetime/long-temporal-field :years (:date row))}))
-    (tc/aggregate #(tech.v3.datatype.functional/mean (% :price)))
+    (tc/aggregate #(tcc/mean (% :price)))
     (tc/order-by [:symbol :year]))
 
 
 (-> stocks
     (tc/group-by (juxt :symbol #(tech.v3.datatype.datetime/long-temporal-field :years (% :date))))
-    (tc/aggregate #(tech.v3.datatype.functional/mean (% :price)))
+    (tc/aggregate #(tcc/mean (% :price)))
     (tc/rename-columns {:$group-name-0 :symbol
                         :$group-name-1 :year}))
 
@@ -4983,8 +4983,7 @@ stocks
 ;; Clojure
 
 
-(require '[tech.v3.datatype.functional :as dfn]
-         '[tech.v3.datatype.argops :as aops]
+(require '[tech.v3.datatype.argops :as aops]
          '[tech.v3.datatype :as dtype])
 
 (defonce flights (tc/dataset "https://raw.githubusercontent.com/Rdatatable/data.table/master/vignettes/flights14.csv"))
@@ -5206,7 +5205,7 @@ DT
 ;; Clojure
 
 
-(->> (dfn/+ (flights "arr_delay") (flights "dep_delay"))
+(->> (tcc/+ (flights "arr_delay") (flights "dep_delay"))
      (aops/argfilter #(< % 0.0))
      (dtype/ecount))
 
@@ -5240,8 +5239,8 @@ or pure Clojure functions (much, much slower)
 (-> flights
     (tc/select-rows (fn [row] (and (= (get row "origin") "JFK")
                                    (= (get row "month") 6))))
-    (tc/aggregate {:m_arr #(dfn/mean (% "arr_delay"))
-                   :m_dep #(dfn/mean (% "dep_delay"))}))
+    (tc/aggregate {:m_arr #(tcc/mean (% "arr_delay"))
+                   :m_dep #(tcc/mean (% "dep_delay"))}))
 
 
 
@@ -5385,8 +5384,8 @@ or pure Clojure functions (much, much slower)
 (-> flights
     (tc/select-rows #(= (get % "carrier") "AA"))
     (tc/group-by ["origin" "dest" "month"])
-    (tc/aggregate [#(dfn/mean (% "arr_delay"))
-                   #(dfn/mean (% "dep_delay"))])
+    (tc/aggregate [#(tcc/mean (% "arr_delay"))
+                   #(tcc/mean (% "dep_delay"))])
     (tc/head 10))
 
 
@@ -5410,8 +5409,8 @@ or pure Clojure functions (much, much slower)
 (-> flights
     (tc/select-rows #(= (get % "carrier") "AA"))
     (tc/group-by ["origin" "dest" "month"])
-    (tc/aggregate [#(dfn/mean (% "arr_delay"))
-                   #(dfn/mean (% "dep_delay"))])
+    (tc/aggregate [#(tcc/mean (% "arr_delay"))
+                   #(tcc/mean (% "dep_delay"))])
     (tc/order-by ["origin" "dest" "month"])
     (tc/head 10))
 
@@ -5468,7 +5467,7 @@ DT
 
 (-> DT
     (tc/group-by [:ID])
-    (tc/aggregate-columns (complement #{:ID}) dfn/mean))
+    (tc/aggregate-columns (complement #{:ID}) tcc/mean))
 
 
 
@@ -5491,7 +5490,7 @@ DT
 (-> flights
     (tc/select-rows #(= (get % "carrier") "AA"))
     (tc/group-by ["origin" "dest" "month"])
-    (tc/aggregate-columns ["arr_delay" "dep_delay"] dfn/mean)
+    (tc/aggregate-columns ["arr_delay" "dep_delay"] tcc/mean)
     (tc/head 6))
 
 
@@ -5872,13 +5871,13 @@ DS
 
 
 
-(tc/aggregate-columns DS :V1 dfn/sum) ;; as dataset
+(tc/aggregate-columns DS :V1 tcc/sum) ;; as dataset
 
 
 
 
 
-(tc/aggregate DS {:sumV1 #(dfn/sum (% :V1))})
+(tc/aggregate DS {:sumV1 #(tcc/sum (% :V1))})
 
 
 (md "
@@ -5888,15 +5887,15 @@ DS
                ")
 
 
-(tc/aggregate DS [#(dfn/sum (% :V1))
-                   #(dfn/standard-deviation (% :V3))])
+(tc/aggregate DS [#(tcc/sum (% :V1))
+                   #(tcc/standard-deviation (% :V3))])
 
 
 
 
 
-(tc/aggregate-columns DS [:V1 :V3] [dfn/sum
-                                     dfn/standard-deviation])
+(tc/aggregate-columns DS [:V1 :V3] [tcc/sum
+                                     tcc/standard-deviation])
 
 
 (md "
@@ -5907,8 +5906,8 @@ DS
                ")
 
 
-(tc/aggregate DS {:sumv1 #(dfn/sum (% :V1))
-                   :sdv3 #(dfn/standard-deviation (% :V3))})
+(tc/aggregate DS {:sumv1 #(tcc/sum (% :V1))
+                   :sdv3 #(tcc/standard-deviation (% :V3))})
 
 
 (md "
@@ -5920,7 +5919,7 @@ DS
 
 (-> DS
     (tc/select-rows (range 4))
-    (tc/aggregate-columns :V1 dfn/sum))
+    (tc/aggregate-columns :V1 tcc/sum))
 
 
 (md "
@@ -5989,13 +5988,13 @@ DS
                ")
 
 
-(tc/map-columns DS :V1 [:V1] #(dfn/pow % 2))
+(tc/map-columns DS :V1 [:V1] #(tcc/pow % 2))
 
 
 
 
 
-(def DS (tc/add-column DS :V1 (dfn/pow (DS :V1) 2)))
+(def DS (tc/add-column DS :V1 (tcc/pow (DS :V1) 2)))
 
 
 
@@ -6011,13 +6010,13 @@ DS
                ")
 
 
-(tc/map-columns DS :v5 [:V1] dfn/log)
+(tc/map-columns DS :v5 [:V1] tcc/log)
 
 
 
 
 
-(def DS (tc/add-column DS :v5 (dfn/log (DS :V1))))
+(def DS (tc/add-column DS :v5 (tcc/log (DS :V1))))
 
 
 
@@ -6033,7 +6032,7 @@ DS
                ")
 
 
-(def DS (tc/add-columns DS {:v6 (dfn/sqrt (DS :V1))
+(def DS (tc/add-columns DS {:v6 (tcc/sqrt (DS :V1))
                                        :v7 "X"}))
 
 
@@ -6050,7 +6049,7 @@ DS
                ")
 
 
-(tc/dataset {:v8 (dfn/+ (DS :V3) 1)})
+(tc/dataset {:v8 (tcc/+ (DS :V3) 1)})
 
 
 (md "
@@ -6128,7 +6127,7 @@ DS
 
 (-> DS
     (tc/group-by [:V4])
-    (tc/aggregate {:sumV2 #(dfn/sum (% :V2))}))
+    (tc/aggregate {:sumV2 #(tcc/sum (% :V2))}))
 
 
 (md "
@@ -6140,7 +6139,7 @@ DS
 
 (-> DS
     (tc/group-by [:V4 :V1])
-    (tc/aggregate {:sumV2 #(dfn/sum (% :V2))}))
+    (tc/aggregate {:sumV2 #(tcc/sum (% :V2))}))
 
 
 (md "
@@ -6153,7 +6152,7 @@ DS
 (-> DS
     (tc/group-by (fn [row]
                     (clojure.string/lower-case (:V4 row))))
-    (tc/aggregate {:sumV1 #(dfn/sum (% :V1))}))
+    (tc/aggregate {:sumV1 #(tcc/sum (% :V1))}))
 
 
 (md "
@@ -6166,7 +6165,7 @@ DS
 (-> DS
     (tc/group-by (fn [row]
                     {:abc (clojure.string/lower-case (:V4 row))}))
-    (tc/aggregate {:sumV1 #(dfn/sum (% :V1))}))
+    (tc/aggregate {:sumV1 #(tcc/sum (% :V1))}))
 
 
 
@@ -6175,7 +6174,7 @@ DS
 (-> DS
     (tc/group-by (fn [row]
                     (clojure.string/lower-case (:V4 row))))
-    (tc/aggregate {:sumV1 #(dfn/sum (% :V1))} {:add-group-as-column :abc}))
+    (tc/aggregate {:sumV1 #(tcc/sum (% :V1))} {:add-group-as-column :abc}))
 
 
 (md "
@@ -6187,7 +6186,7 @@ Using a condition in by
 
 (-> DS
     (tc/group-by #(= (:V4 %) "A"))
-    (tc/aggregate #(dfn/sum (% :V1))))
+    (tc/aggregate #(tcc/sum (% :V1))))
 
 
 (md "
@@ -6200,7 +6199,7 @@ By on a subset of rows
 (-> DS
     (tc/select-rows (range 5))
     (tc/group-by :V4)
-    (tc/aggregate {:sumV1 #(dfn/sum (% :V1))}))
+    (tc/aggregate {:sumV1 #(tcc/sum (% :V1))}))
 
 
 (md "
@@ -6276,7 +6275,7 @@ Summarise several columns
 ")
 
 
-(tc/aggregate-columns DS [:V1 :V2] dfn/mean)
+(tc/aggregate-columns DS [:V1 :V2] tcc/mean)
 
 
 (md "
@@ -6288,7 +6287,7 @@ Summarise several columns by group
 
 (-> DS
     (tc/group-by [:V4])
-    (tc/aggregate-columns [:V1 :V2] dfn/mean))
+    (tc/aggregate-columns [:V1 :V2] tcc/mean))
 
 
 (md "
@@ -6301,8 +6300,8 @@ Summarise with more than one function by group
 (-> DS
     (tc/group-by [:V4])
     (tc/aggregate-columns [:V1 :V2] (fn [col]
-                                       {:sum (dfn/sum col)
-                                        :mean (dfn/mean col)})))
+                                       {:sum (tcc/sum col)
+                                        :mean (tcc/mean col)})))
 
 
 (md "
@@ -6312,7 +6311,7 @@ Summarise using a condition
 
 (-> DS
     (tc/select-columns :type/numerical)
-    (tc/aggregate-columns :all dfn/mean))
+    (tc/aggregate-columns :all tcc/mean))
 
 
 (md "
@@ -6334,7 +6333,7 @@ Modify several columns (dropping the others)
 
 (-> DS
     (tc/select-columns [:V1 :V2])
-    (tc/update-columns :all dfn/sqrt))
+    (tc/update-columns :all tcc/sqrt))
 
 
 
@@ -6342,7 +6341,7 @@ Modify several columns (dropping the others)
 
 (-> DS
     (tc/select-columns (complement #{:V4}))
-    (tc/update-columns :all dfn/exp))
+    (tc/update-columns :all tcc/exp))
 
 
 (md "
@@ -6352,7 +6351,7 @@ Modify several columns (keeping the others)
 ")
 
 
-(def DS (tc/update-columns DS [:V1 :V2] dfn/sqrt))
+(def DS (tc/update-columns DS [:V1 :V2] tcc/sqrt))
 
 
 
@@ -6364,7 +6363,7 @@ DS
 
 
 
-(def DS (tc/update-columns DS (complement #{:V4}) #(dfn/pow % 2)))
+(def DS (tc/update-columns DS (complement #{:V4}) #(tcc/pow % 2)))
 
 
 
@@ -6382,7 +6381,7 @@ Modify columns using a condition (dropping the others)
 
 (-> DS
     (tc/select-columns :type/numerical)
-    (tc/update-columns :all #(dfn/- % 1)))
+    (tc/update-columns :all #(tcc/- % 1)))
 
 
 (md "
@@ -6422,7 +6421,7 @@ Use multiple expressions
 ")
 
 
-(tc/dataset (let [x (dfn/+ (DS :V1) (dfn/sum (DS :V2)))]
+(tc/dataset (let [x (tcc/+ (DS :V1) (tcc/sum (DS :V2)))]
               {:A (range 1 (inc (tc/row-count DS)))
                :B x}))
 
@@ -6436,7 +6435,7 @@ Expression chaining using >
 
 (-> DS
     (tc/group-by [:V4])
-    (tc/aggregate {:V1sum #(dfn/sum (% :V1))})
+    (tc/aggregate {:V1sum #(tcc/sum (% :V1))})
     (tc/select-rows #(>= (:V1sum %) 5)))
 
 
@@ -6445,7 +6444,7 @@ Expression chaining using >
 
 (-> DS
     (tc/group-by [:V4])
-    (tc/aggregate {:V1sum #(dfn/sum (% :V1))})
+    (tc/aggregate {:V1sum #(tcc/sum (% :V1))})
     (tc/order-by :V1sum :desc))
 
 
@@ -6531,7 +6530,7 @@ Apply a function on the matching rows
 (-> DS
     (tc/select-rows (comp #{"A" "C"} :V4))
     (tc/aggregate-columns :V1 (fn [col]
-                                 {:sum (dfn/sum col)})))
+                                 {:sum (tcc/sum col)})))
 
 
 (md "
@@ -6562,7 +6561,7 @@ Use keys in by
 (-> DS
     (tc/select-rows (comp (complement #{"B"}) :V4))
     (tc/group-by [:V4])
-    (tc/aggregate-columns :V1 dfn/sum))
+    (tc/aggregate-columns :V1 tcc/sum))
 
 
 (md "
@@ -6908,7 +6907,7 @@ Cast data (from long to wide)
 
 (-> mDS
     (tc/pivot->wider :variable :value {:fold-fn vec})
-    (tc/update-columns ["V1" "V2"] (partial map dfn/sum)))
+    (tc/update-columns ["V1" "V2"] (partial map tcc/sum)))
 
 
 
@@ -7053,9 +7052,9 @@ Aggregate columns while joining
 
 (-> y
     (tc/group-by ["Id"])
-    (tc/aggregate {"sumY1" #(dfn/sum (% "Y1"))})
+    (tc/aggregate {"sumY1" #(tcc/sum (% "Y1"))})
     (tc/right-join x "Id")
-    (tc/add-column "X1Y1" (fn [ds] (dfn/* (ds "sumY1")
+    (tc/add-column "X1Y1" (fn [ds] (tcc/* (ds "sumY1")
                                                     (ds "X1"))))
     (tc/select-columns ["right.Id" "X1Y1"]))
 
