@@ -208,14 +208,14 @@
   (tablecloth.api.columns/add-columns ds columns-map size-strategy)))
 
 
-(defn add-or-replace-column
+(defn ^{:deprecated "Use `add-column` instead."} add-or-replace-column
   ([ds column-name column]
   (tablecloth.api.columns/add-or-replace-column ds column-name column))
   ([ds column-name column size-strategy]
   (tablecloth.api.columns/add-or-replace-column ds column-name column size-strategy)))
 
 
-(defn add-or-replace-columns
+(defn ^{:deprecated "Use `add-columns` instead."} add-or-replace-columns
   ([ds columns-map]
   (tablecloth.api.columns/add-or-replace-columns ds columns-map))
   ([ds columns-map size-strategy]
@@ -2185,7 +2185,7 @@ The new columns are appropriately named and typed, maintaining the type consiste
   (tablecloth.api.rows/random ds n options)))
 
 
-(defn read-nippy
+(defn ^{:deprecated true} read-nippy
   ([filename]
   (tablecloth.api.utils/read-nippy filename)))
 
@@ -2886,8 +2886,8 @@ Options:
   (tech.v3.dataset/write! dataset output-path)))
 
 
-(def write-csv! tablecloth.api.api-template/write-csv!)
-(defn write-nippy!
+(def ^{:deprecated "Use `write!` instead."} write-csv! tablecloth.api.api-template/write-csv!)
+(defn ^{:deprecated true} write-nippy!
   ([ds filename]
   (tablecloth.api.utils/write-nippy! ds filename)))
 
