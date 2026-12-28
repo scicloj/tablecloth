@@ -5,7 +5,7 @@
                               unsigned-bit-shift-right zero?])
   (:require [tablecloth.api :refer [dataset]]
             [tech.v3.datatype :refer [elemwise-datatype]]
-            [midje.sweet :refer [fact facts =>]])
+            [midje.sweet :refer [fact facts => throws]])
   (:use [tablecloth.api.operators]))
 
 
@@ -175,3 +175,19 @@
     (doseq [op ops]
       (let [result (op ds :e [:a :b :c :d])]
         (contains? result :e) => true)))))
+
+(facts
+ "about aggregators that take options"
+ (let [ds (dataset {:label [:a :a :a :b :b :b]
+                    :value [1 nil 3 4 6 9]})
+       summary #(first (get % "summary"))]
+   (doseq [op [kurtosis mean median quartile-1 quartile-3 skew sum variance]]
+     (fact "options reach the column operation"
+           (op ds [:value] {:nan-strategy :exception}) => (throws Exception)))
+   (doseq [op [kurtosis mean quartile-3 skew sum variance]]
+     (fact ":nan-strategy :keep turns a missing value into a missing result"
+           (summary (op ds [:value])) => number?
+           (summary (op ds [:value] {:nan-strategy :keep})) => nil))
+   (fact "options apply to each group"
+         (-> ds (tablecloth.api/group-by :label) (sum [:value] {:nan-strategy :keep}) (get "summary") vec)
+         => [nil 19.0])))

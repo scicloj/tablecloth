@@ -67,7 +67,9 @@
        (clojure.core/>= 1 cols-count)
        (clojure.core/apply
         tablecloth.column.api.operators/kurtosis
-        (clojure.core/apply clojure.core/vector selected-cols))
+        (clojure.core/conj
+         (clojure.core/apply clojure.core/vector selected-cols)
+         options))
        (throw
         (java.lang.Exception.
          (clojure.core/str
@@ -702,7 +704,9 @@
        (clojure.core/>= 1 cols-count)
        (clojure.core/apply
         tablecloth.column.api.operators/sum
-        (clojure.core/apply clojure.core/vector selected-cols))
+        (clojure.core/conj
+         (clojure.core/apply clojure.core/vector selected-cols)
+         options))
        (throw
         (java.lang.Exception.
          (clojure.core/str
@@ -1654,7 +1658,9 @@
        (clojure.core/>= 1 cols-count)
        (clojure.core/apply
         tablecloth.column.api.operators/mean
-        (clojure.core/apply clojure.core/vector selected-cols))
+        (clojure.core/conj
+         (clojure.core/apply clojure.core/vector selected-cols)
+         options))
        (throw
         (java.lang.Exception.
          (clojure.core/str
@@ -2049,7 +2055,9 @@
        (clojure.core/>= 1 cols-count)
        (clojure.core/apply
         tablecloth.column.api.operators/skew
-        (clojure.core/apply clojure.core/vector selected-cols))
+        (clojure.core/conj
+         (clojure.core/apply clojure.core/vector selected-cols)
+         options))
        (throw
         (java.lang.Exception.
          (clojure.core/str
@@ -2281,7 +2289,9 @@
        (clojure.core/>= 1 cols-count)
        (clojure.core/apply
         tablecloth.column.api.operators/variance
-        (clojure.core/apply clojure.core/vector selected-cols))
+        (clojure.core/conj
+         (clojure.core/apply clojure.core/vector selected-cols)
+         options))
        (throw
         (java.lang.Exception.
          (clojure.core/str
@@ -2762,7 +2772,9 @@
        (clojure.core/>= 1 cols-count)
        (clojure.core/apply
         tablecloth.column.api.operators/quartile-3
-        (clojure.core/apply clojure.core/vector selected-cols))
+        (clojure.core/conj
+         (clojure.core/apply clojure.core/vector selected-cols)
+         options))
        (throw
         (java.lang.Exception.
          (clojure.core/str
@@ -2900,7 +2912,9 @@
        (clojure.core/>= 1 cols-count)
        (clojure.core/apply
         tablecloth.column.api.operators/quartile-1
-        (clojure.core/apply clojure.core/vector selected-cols))
+        (clojure.core/conj
+         (clojure.core/apply clojure.core/vector selected-cols)
+         options))
        (throw
         (java.lang.Exception.
          (clojure.core/str
@@ -3084,7 +3098,9 @@
        (clojure.core/>= 1 cols-count)
        (clojure.core/apply
         tablecloth.column.api.operators/median
-        (clojure.core/apply clojure.core/vector selected-cols))
+        (clojure.core/conj
+         (clojure.core/apply clojure.core/vector selected-cols)
+         options))
        (throw
         (java.lang.Exception.
          (clojure.core/str

@@ -78,7 +78,10 @@
                                   count)
                               ~'selected-cols (columns ~'ds-with-selected-cols)]
                         (if (>= ~max-cols ~'cols-count)
-                          (apply ~fn-sym (apply vector ~'selected-cols))
+                          (apply ~fn-sym ~(clojure.core/let [cols `(apply vector ~'selected-cols)]
+                                            (if-let [extra-args (seq (drop 2 args))]
+                                              `(conj ~cols ~@extra-args)
+                                              cols)))
                           (throw (Exception. (str "Exceeded maximum number of columns allowed for operation."))))))]
                (aggregate ~'ds ~'aggregator)))
             ;; build either a fn that returns a dataset or the result of the operation
