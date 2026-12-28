@@ -121,7 +121,7 @@
    deprecations))
 
 (defn write-api!
-  "Upstream `exporter/write-api!`, plus the :deprecated metadata it drops."
+  "Generate an API file with `tech.v3.datatype.export-symbols/write-api!`, then restore any `:deprecated` metadata that exporter omits."
   [src-ns dst-ns file exclusions]
   (exporter/write-api! src-ns dst-ns file exclusions)
   (spit file (mark-deprecated (slurp file) (deprecations src-ns))))
