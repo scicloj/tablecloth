@@ -15,7 +15,7 @@
 
 That makes it a small dataset for learning the Column API.
 
-The notes are bars 1–8 of the \"Ode to Joy\" theme from Beethoven's Ninth Symphony
+The notes are bars 1–16 of the \"Ode to Joy\" theme from Beethoven's Ninth Symphony
 (1824), from a public-domain encoding. Source, license and checks are in
 `notebooks/melody/SOURCE.md`.
 
@@ -72,7 +72,8 @@ each played as a low note then the same note an octave up, in quick eighth notes
 ;; But we can simplify this by using a lookup table for the pitches that actually appear in our melody, rather than implementing the full formula.
 
 (def pitch->midi
-  {"G4" 67
+  {"D4" 62
+   "G4" 67
    "A4"  69
    "B4"  71
    "C5"  72
@@ -82,18 +83,15 @@ each played as a low note then the same note an octave up, in quick eighth notes
 
 ;; Works. Now let's apply this to the whole `pitch` column of our melody.
 
-(def melody-with-pitch
-  (tc/add-column melody
-                 :pitch-midi
-                 (map pitch->midi (:pitch melody))))
-
-(tc/head melody-with-pitch)
+(-> melody
+    (tc/add-column :pitch-midi (map pitch->midi (:pitch melody)))
+    (tc/head))
 
 ;; ### Duration
 
 ;; Duration is expressed with strings
 
-(-> melody-with-pitch
+(-> melody
     :duration
     set)
 
@@ -109,15 +107,20 @@ each played as a low note then the same note an octave up, in quick eighth notes
 
 (duration->beats "dotted-quarter")
 
-(def melody-with-pitch-and-duration
-  (tc/add-column melody-with-pitch
-                 :duration-beats
-                 (map duration->beats (:duration melody-with-pitch))))
+;; ### Putting it together
 
-(tc/head melody-with-pitch-and-duration)
+;; Now we can add both columns in one go. We'll keep this dataset as `notes`:
+;; it is the playable version of the melody, and the rest of the notebook builds on it.
+
+(def notes
+  (-> melody
+      (tc/add-column :pitch-midi (map pitch->midi (:pitch melody)))
+      (tc/add-column :duration-beats (map duration->beats (:duration melody)))))
+
+(tc/head notes)
 
 (mh/audio
- melody-with-pitch-and-duration
+ notes
  {:pitch :pitch-midi
   :length :duration-beats}
  :bpm 140)
@@ -163,11 +166,63 @@ each played as a low note then the same note an octave up, in quick eighth notes
 
 ;; So to move the whole melody up a whole tone, we add 2 to every pitch.
 
-(-> melody-with-pitch-and-duration
+(-> notes
     (tc/add-column :pitch-midi-transposed
                    (fn [ds]
                      (tcc/+ (:pitch-midi ds) 2)))
     (mh/audio {:pitch :pitch-midi-transposed
                :length :duration-beats}
               :bpm 140))
+
+;; ### Transposing with intervals
+
+;; Another way to transpose is by rebuilding the tune as a series of interval
+;; starting from a specific tone or note. To do that, let's use the column fns
+;; to build an interval column. This time we'll use the dataset-level Column
+;; helpers, which run column operations on the dataset.
+
+(def transposer
+  (-> notes
+      (tc/shift :previous-pitch [:pitch-midi] 1)
+      (tc/- :interval [:pitch-midi :previous-pitch])
+      (tc/cumsum :pitch-transposed :interval)
+      :pitch-transposed))
+
+transposer
+
+;; What we've done here is use three column operations at the dataset level.
+;; First we used shifted to get a column holding the preivous pitch in each
+;; column. By subtracting that column from the original `:pitch-midi` we got a
+;; column holding the intervals between notes. Then from that we used cumulative
+;; summing (cumsum) to build a column :transposer where each row holds the
+;; distance from the original note. With this all we need to do is add that
+;; column to any starting note.
+
+(tcc/+ transposer (pitch->midi "B4"))
+
+;; ### Harmony
+
+;; Playing two or more notes at once is called harmony. A simple way to make it
+;; is to add a second voice that moves with the tune, a fixed distance above it.
+;; Seven semitones up is a *fifth*, and four is a *major third*. Together with the
+;; tune they make a chord on every note.
+
+;; Each voice is just the melody plus a constant, so a new column for each:
+
+(def chords
+  (-> notes
+      (tc/add-column :third (fn [ds] (tcc/+ (:pitch-midi ds) 4)))
+      (tc/add-column :fifth (fn [ds] (tcc/+ (:pitch-midi ds) 7)))))
+
+(tc/head chords)
+
+;; `mh/audio` plays several pitch columns at once when we give it a vector:
+
+(mh/audio chords
+          {:pitch [:pitch-midi :third :fifth]
+           :length :duration-beats}
+          :bpm 140)
+
+;; Because we only move every note by the same distance, a few notes will
+;; clash with the key. Try `7` and `12` (a fifth and an octave) for a safer sound.
 
