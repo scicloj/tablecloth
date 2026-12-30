@@ -7,7 +7,12 @@
            [java.util Base64]))
 
 (defn- rows [ds cols]
-  (tc/rows (tc/select-columns ds cols) :as-maps))
+  (let [missing (vec (remove (set (tc/column-names ds)) cols))]
+    (when (seq missing)
+      (throw (ex-info (str "Dataset has no column(s) " (pr-str missing)
+                           ". Its columns are " (pr-str (vec (tc/column-names ds))))
+                      {:missing missing})))
+    (tc/rows (tc/select-columns ds cols) :as-maps)))
 
 (defn piano-roll
   "A bar per note, from `start` to `start` + `length` across, at height `pitch`."
@@ -83,13 +88,19 @@
 
 (defn audio
   "An audio player for the notes in row order, one sine tone each.
-  `length` is in beats. `pitch` is a MIDI note number unless `:pitch->hz` says otherwise."
+  `length` is in beats. `pitch` is a MIDI note number unless `:pitch->hz` says otherwise.
+  `pitch` can also be a vector of columns: each row then plays all of them at once,
+  as a chord, so every voice shares the row's length."
   [ds {:keys [pitch length]} & {:keys [bpm pitch->hz] :or {bpm 100 pitch->hz midi->hz}}]
   (let [seconds-per-beat (/ 60.0 bpm)
+        pitch-cols (if (sequential? pitch) (vec pitch) [pitch])
+        gain (min 1.0 (/ 3.0 (count pitch-cols))) ; keep stacked voices from clipping
         samples (mapcat (fn [row]
-                          (tone (pitch->hz (row pitch))
-                                (* seconds-per-beat (row length))))
-                        (rows ds [pitch length]))]
+                          (let [seconds (* seconds-per-beat (row length))
+                                voices (map #(tone (pitch->hz (row %)) seconds)
+                                            pitch-cols)]
+                            (map #(* gain %) (apply map + voices))))
+                        (rows ds (conj pitch-cols length)))]
     (kind/hiccup
      [:audio {:controls true
               :src (str "data:audio/wav;base64,"
