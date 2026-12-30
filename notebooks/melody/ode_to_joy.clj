@@ -13,7 +13,15 @@
 (md "
 # Ode to Joy, one column at a time
 
-That makes it a small dataset for learning the Column API.
+This tutorial teaches Tablecloth's Column API by taking a tune apart and changing it.
+Each numbered section introduces one Column API concept, with the music as the example:
+
+1. A column is the building block
+2. A column has a type
+3. Operations work on the whole column
+4. Most operations have a dataset version
+5. An operation returns a column or a single value
+6. Comparisons return a true/false column
 
 The notes are bars 1–16 of the \"Ode to Joy\" theme from Beethoven's Ninth Symphony
 (1824), from a public-domain encoding. Source, license and checks are in
@@ -64,7 +72,11 @@ each played as a low note then the same note an octave up, in quick eighth notes
 ;; We need to determine how we are going to represent the Ode to Joy melody such
 ;; that it can be intepreted by these helpers.
 
-;; ### Pitch
+;; ### 1. A column is the building block: pitch
+
+;; A dataset is a set of named columns. Pull one out with its name, like `(:pitch melody)`. Column functions live in `tcc`, and usually take the column first.
+
+(:pitch melody)
 
 ;; The formula to caclulate MIDI from pithc data is:
 ;; MIDI = 12 * (octave + 1) + semitone-offset-from-C
@@ -87,7 +99,11 @@ each played as a low note then the same note an octave up, in quick eighth notes
     (tc/add-column :pitch-midi (map pitch->midi (:pitch melody)))
     (tc/head))
 
-;; ### Duration
+;; ### 2. A column has a type: duration
+
+;; Every value in a column shares one type. `tcc/typeof` tells you which.
+
+(tcc/typeof (:duration melody))
 
 ;; Duration is expressed with strings
 
@@ -125,10 +141,14 @@ each played as a low note then the same note an octave up, in quick eighth notes
   :length :duration-beats}
  :bpm 140)
 
-;; ### Transposition
+;; ### 3. Operations work on the whole column: transposition
 
 ;; Now that we've figured out how to represent and play the music represented in the dataset, we can start to manipulate it using the Column API. Our first manipulation will be transposition.
-;;
+
+;; `(tcc/+ col 2)` adds 2 to every row. No loop needed.
+;; There are many more operations like this: see
+;; [some examples](https://scicloj.github.io/tablecloth/#operations).
+
 ;; Transposing means playing the same tune higher or lower, with every note
 ;; moved by the same distance. On a piano the smallest step is a *semitone*:
 ;; the very next key, black or white. Each step up adds 1 to the MIDI number.
@@ -174,7 +194,9 @@ each played as a low note then the same note an octave up, in quick eighth notes
                :length :duration-beats}
               :bpm 140))
 
-;; ### Transposing with intervals
+;; ### 4. Most operations have a dataset version: intervals
+
+;; `tcc/-` takes columns. `tc/-` takes a dataset, a name for the result, and the names of the columns to use.
 
 ;; Another way to transpose is by rebuilding the tune as a series of interval
 ;; starting from a specific tone or note. To do that, let's use the column fns
@@ -200,7 +222,49 @@ transposer
 
 (tcc/+ transposer (pitch->midi "B4"))
 
-;; ### Harmony
+;; ### 5. An operation returns a column or a single value: average pitch
+
+;; `tcc/+` returns a column. `tcc/mean` returns one number. The dataset versions of single-value operations also work on groups.
+
+;; How high does the tune sit? Take the average pitch:
+
+(tcc/mean (:pitch-midi notes))
+
+;; And for each bar, using the dataset version on groups:
+
+(-> notes
+    (tc/group-by [:bar])
+    (tc/mean [:pitch-midi]))
+
+;; ### 6. Comparisons return a true/false column: steps and leaps
+
+;; Use that column to pick the rows you want.
+
+;; Most tunes move in small steps. A *leap* is a jump of more than a whole tone.
+;; Where are the leaps here?
+
+(def interval
+  (tcc/- (:pitch-midi notes)
+         (tcc/shift (:pitch-midi notes) 1)))
+
+;; Column functions take the column first, so they chain with `->`:
+
+(def leap?
+  (-> interval
+      tcc/abs
+      (tcc/> 2)))
+
+leap?
+
+(-> notes
+    (tc/add-column :interval interval)
+    (tc/select-rows leap?))
+
+;; Only four, and none before bar 9. That is why the opening is so easy to sing.
+
+;; ## Finale: harmony
+
+;; No new concepts here, just whole-column operations (concept 3) used to build chords.
 
 ;; Playing two or more notes at once is called harmony. A simple way to make it
 ;; is to add a second voice that moves with the tune, a fixed distance above it.
