@@ -121,3 +121,16 @@ each played as a low note then the same note an octave up, in quick eighth notes
  {:pitch :pitch-midi
   :length :duration-beats}
  :bpm 140)
+
+;; ### Transposition
+
+;; Let's transpose the music two semitones higher. That means a whole tone higher.
+
+(-> melody-with-pitch-and-duration
+    (tc/add-column :pitch-midi-transposed
+                   (fn [ds]
+                     (tcc/+ (:pitch-midi ds) 2)))
+    (mh/audio {:pitch :pitch-midi-transposed
+               :length :duration-beats}
+              :bpm 140))
+
