@@ -124,7 +124,42 @@ each played as a low note then the same note an octave up, in quick eighth notes
 
 ;; ### Transposition
 
-;; Let's transpose the music two semitones higher. That means a whole tone higher.
+;; Transposing means playing the same tune higher or lower, with every note
+;; moved by the same distance. On a piano the smallest step is a *semitone*:
+;; the very next key, black or white. Each step up adds 1 to the MIDI number.
+;; Two semitones make a *whole tone*. In the picture below, G4 (67) to A4 (69)
+;; is a whole tone, and it skips over the black key G#4 (68) in between.
+
+^:kindly/hide-code
+(kind/hiccup
+ (let [white [[60 "C4"] [62 "D4"] [64 "E4"] [65 "F4"]
+              [67 "G4"] [69 "A4"] [71 "B4"] [72 "C5"]]
+       black {61 1, 63 2, 66 4, 68 5, 70 6} ; MIDI note -> white-key slot to its right
+       highlight #{67 69}]
+   [:svg {:width 330 :height 180 :viewBox "0 0 330 180"
+          :style "max-width:100%"}
+    (for [[i [midi note]] (map-indexed vector white)]
+      [:g
+       [:rect {:x (* i 40) :y 40 :width 40 :height 130
+               :fill (if (highlight midi) "#9ecbff" "white") :stroke "black"}]
+       [:text {:x (+ (* i 40) 20) :y 150 :text-anchor "middle" :font-size 11}
+        (str midi)]
+       [:text {:x (+ (* i 40) 20) :y 164 :text-anchor "middle" :font-size 12
+               :font-weight "bold"}
+        note]])
+    (for [[midi slot] black]
+      [:g
+       [:rect {:x (- (* slot 40) 12) :y 40 :width 24 :height 80 :fill "#333"}]
+       [:text {:x (* slot 40) :y 108 :text-anchor "middle" :font-size 10
+               :fill "white"}
+        (str midi)]])
+    ;; arrow from G4 to A4
+    [:path {:d "M 180 36 Q 200 4 220 36" :fill "none" :stroke "#d33" :stroke-width 2}]
+    [:polygon {:points "220,38 213,28 226,29" :fill "#d33"}]
+    [:text {:x 200 :y 14 :text-anchor "middle" :font-size 12 :fill "#d33"}
+     "+2"]]))
+
+;; So to move the whole melody up a whole tone, we add 2 to every pitch.
 
 (-> melody-with-pitch-and-duration
     (tc/add-column :pitch-midi-transposed
