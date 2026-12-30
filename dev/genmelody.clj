@@ -12,10 +12,10 @@
       bar-lengths (->> (map vector (ds :bar) (ds :duration))
                        (reduce (fn [acc [bar d]] (update acc bar (fnil + 0) (beats d))) {}))]
   (assert (= [:bar :pitch :duration] (tc/column-names ds)))
-  (assert (= 30 (tc/row-count ds)))
+  (assert (= 62 (tc/row-count ds)))
   (assert (every? beats (ds :duration)) "unknown duration")
   (assert (every? #(re-matches #"[A-G][#b]?\d" %) (ds :pitch)) "unknown pitch")
-  (assert (= (zipmap (range 1 9) (repeat 4)) bar-lengths) "a bar is not 4 beats"))
+  (assert (= (zipmap (range 1 17) (repeat 4)) bar-lengths) "a bar is not 4 beats"))
 
 ;; `:show false` skips Clay's preview server, which would keep the JVM running.
 (clay/make! {:format [:html]
