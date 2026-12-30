@@ -124,6 +124,8 @@ each played as a low note then the same note an octave up, in quick eighth notes
 
 ;; ### Transposition
 
+;; Now that we've figured out how to represent and play the music represented in the dataset, we can start to manipulate it using the Column API. Our first manipulation will be transposition.
+;;
 ;; Transposing means playing the same tune higher or lower, with every note
 ;; moved by the same distance. On a piano the smallest step is a *semitone*:
 ;; the very next key, black or white. Each step up adds 1 to the MIDI number.
