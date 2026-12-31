@@ -11,7 +11,7 @@
   (comp kindly/hide-code kind/md))
 
 (md "
-# Ode to Joy, one column at a time
+# Ode to Joy: The Joy of the Column API (Tutorial)
 
 This tutorial teaches Tablecloth's Column API by taking a tune apart and changing it.
 Each numbered section introduces one Column API concept, with the music as the example:
@@ -31,12 +31,20 @@ The notes are bars 1–16 of the \"Ode to Joy\" theme from Beethoven's Ninth Sym
 
 Each row is a note, in the order it is played. `bar` is the bar it falls in, `pitch`
 its name and octave (C4 is middle C), `duration` its written length.
+Scroll to see all 62.
 ")
 
 (def melody
   (tc/dataset "data/ode-to-joy.csv" {:key-fn keyword}))
 
-(kind/table melody)
+^:kindly/hide-code
+(kind/table melody
+            {:use-datatables true
+             :datatables {:scrollY 200
+                          :paging false
+                          :searching false
+                          :ordering false
+                          :info false}})
 
 (md "
 ## Helpers
@@ -306,8 +314,6 @@ transposer
 
 ;; Much better. Every note is now in the key, and all we changed was one number.
 
-;; ## Where to next
-
-;; This covered the core ideas. The
-;; [Column API docs](https://scicloj.github.io/tablecloth/#column-api) cover the rest,
-;; including missing values, sorting and slicing.
+;; So now you've learned some music theory as well as how the Tablecloth Column
+;; API can be used to achieve practical results. To keep learning, please consult the
+;; [Column API docs](https://scicloj.github.io/tablecloth/#column-api).
