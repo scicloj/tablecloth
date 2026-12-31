@@ -239,7 +239,7 @@ transposer
     (tc/group-by [:bar])
     (tc/aggregate {:high-pitch #(tcc/reduce-max (:pitch-midi %))
                    :low-pitch  #(tcc/reduce-min (:pitch-midi %))})
-    (mh/line-chart {:x :bar :ys [:high-pitch :low-pitch]}))
+    (mh/line-chart {:x :bar :ys [:high-pitch :low-pitch] :y-title "pitch"}))
 
 ;; ### 6. Comparisons return a true/false column: steps and leaps
 

@@ -37,8 +37,9 @@
                :tooltip [{:field "pitch"} {:field "start"} {:field "end"}]}}))
 
 (defn line-chart
-  "Each column in `ys` against `x`, one line per column, points joined in row order."
-  [ds {:keys [x ys]}]
+  "Each column in `ys` against `x`, one line per column, points joined in row order.
+  `y-title` labels the y axis."
+  [ds {:keys [x ys y-title]}]
   (kind/vega-lite
    {:$schema "https://vega.github.io/schema/vega-lite/v5.json"
     :width 600
@@ -48,7 +49,7 @@
     :mark {:type "line" :point true}
     :encoding (cond->  {:x {:field (name x) :type "quantitative"}
                         :y {:field :value :type "quantitative"
-                            :title (if (= 1 (count ys)) (name (first ys)) "value")
+                            :title (or y-title (if (= 1 (count ys)) (name (first ys)) "value"))
                             :scale {:zero false}}}
                 (< 1 (count ys))
                 (assoc :color {:field "series" :type "nominal" :title nil}))}))
