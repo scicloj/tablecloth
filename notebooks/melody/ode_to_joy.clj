@@ -12,7 +12,13 @@
 
 (md "
 # Ode to Joy: The Joy of the Column API (Tutorial)
+")
 
+^:kindly/hide-code
+(mh/score (tc/dataset "data/ode-to-joy.csv" {:key-fn keyword})
+          {:bar :bar :pitch :pitch :duration :duration})
+
+(md "
 This tutorial teaches Tablecloth's Column API by taking a tune apart and changing it.
 Each numbered section introduces one Column API concept, with the music as the example:
 
@@ -24,8 +30,7 @@ Each numbered section introduces one Column API concept, with the music as the e
 6. Comparisons return a true/false column
 
 The notes are bars 1–16 of the \"Ode to Joy\" theme from Beethoven's Ninth Symphony
-(1824), from a public-domain encoding. Source, license and checks are in
-`notebooks/melody/SOURCE.md`.
+(1824), from a public-domain encoding.
 
 ## The data
 
@@ -45,10 +50,6 @@ Scroll to see all 62.
                           :searching false
                           :ordering false
                           :info false}})
-
-^:kindly/hide-code
-(mh/score melody {:bar :bar :pitch :pitch :duration :duration
-                  :caption "The same rows as sheet music:"})
 
 (md "
 ## Helpers
@@ -321,3 +322,7 @@ transposer
 ;; So now you've learned some music theory as well as how the Tablecloth Column
 ;; API can be used to achieve practical results. To keep learning, please consult the
 ;; [Column API docs](https://scicloj.github.io/tablecloth/#column-api).
+
+;; ---
+
+;; *Source, license and checks for the melody are in `notebooks/melody/SOURCE.md`.*

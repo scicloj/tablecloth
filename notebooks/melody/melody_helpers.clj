@@ -72,9 +72,9 @@
          (duration->eighths duration))))
 
 (defn score
-  "Sheet music in 4/4, G major, four bars to a line, with `caption` above it.
+  "Sheet music in 4/4, G major, four bars to a line.
   Drawn in the browser by abcjs; shows nothing if that library can't be loaded."
-  [ds {:keys [bar pitch duration caption]}]
+  [ds {:keys [bar pitch duration]}]
   (let [abc (->> (rows ds [bar pitch duration])
                  (partition-by bar)
                  (map (fn [notes]
@@ -85,7 +85,6 @@
                  (str "X:1\nM:4/4\nL:1/8\nK:G\n"))]
     (kind/hiccup
      [:div {:style {:display "none"}}
-      [:p caption]
       [:div]
       [:script
        (str "(() => {
