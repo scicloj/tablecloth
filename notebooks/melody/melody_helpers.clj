@@ -1,7 +1,8 @@
 (ns melody-helpers
   "Plots and audio for the melody notebook. Each takes a dataset and the names of
   numeric columns, so it works with whatever representation the notebook settles on."
-  (:require [scicloj.kindly.v4.kind :as kind]
+  (:require [clojure.string :as str]
+            [scicloj.kindly.v4.kind :as kind]
             [tablecloth.api :as tc])
   (:import [java.nio ByteBuffer ByteOrder]
            [java.util Base64]))
@@ -53,6 +54,50 @@
                             :scale {:zero false}}}
                 (< 1 (count ys))
                 (assoc :color {:field "series" :type "nominal" :title nil}))}))
+
+(def ^:private abcjs-url
+  "https://cdn.jsdelivr.net/npm/abcjs@6.7.3/dist/abcjs-basic-min.js")
+
+(def ^:private duration->eighths
+  {"eighth" 1 "quarter" 2 "dotted-quarter" 3 "half" 4})
+
+(defn- abc-note
+  "One note in ABC notation: G4 quarter is G2, C5 eighth is c1. Naturals only."
+  [pitch duration]
+  (let [[_ letter octave] (re-matches #"([A-G])(\d)" pitch)
+        octave (parse-long octave)]
+    (str (if (< octave 5)
+           (apply str letter (repeat (- 4 octave) ","))
+           (apply str (str/lower-case letter) (repeat (- octave 5) "'")))
+         (duration->eighths duration))))
+
+(defn score
+  "Sheet music in 4/4, G major, four bars to a line, with `caption` above it.
+  Drawn in the browser by abcjs; shows nothing if that library can't be loaded."
+  [ds {:keys [bar pitch duration caption]}]
+  (let [abc (->> (rows ds [bar pitch duration])
+                 (partition-by bar)
+                 (map (fn [notes]
+                        (apply str (map #(abc-note (% pitch) (% duration)) notes))))
+                 (partition-all 4)
+                 (map #(str (str/join " | " %) " |"))
+                 (str/join "\n")
+                 (str "X:1\nM:4/4\nL:1/8\nK:G\n"))]
+    (kind/hiccup
+     [:div {:style {:display "none"}}
+      [:p caption]
+      [:div]
+      [:script
+       (str "(() => {
+  const box = document.currentScript.parentElement;
+  const lib = document.createElement('script');
+  lib.src = " (pr-str abcjs-url) ";
+  lib.onload = () => {
+    box.style.display = 'block';
+    ABCJS.renderAbc(box.querySelector('div'), " (pr-str abc) ", {responsive: 'resize'});
+  };
+  document.head.append(lib);
+})();")]])))
 
 (defn midi->hz
   "Frequency of a MIDI note number; 69 is A4 = 440 Hz."

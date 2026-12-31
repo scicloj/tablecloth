@@ -46,6 +46,10 @@ Scroll to see all 62.
                           :ordering false
                           :info false}})
 
+^:kindly/hide-code
+(mh/score melody {:bar :bar :pitch :pitch :duration :duration
+                  :caption "The same rows as sheet music:"})
+
 (md "
 ## Helpers
 
