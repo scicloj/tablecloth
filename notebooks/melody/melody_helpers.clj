@@ -37,16 +37,21 @@
                :tooltip [{:field "pitch"} {:field "start"} {:field "end"}]}}))
 
 (defn line-chart
-  "`y` against `x`, points joined in row order."
-  [ds {:keys [x y]}]
+  "Each column in `ys` against `x`, one line per column, points joined in row order."
+  [ds {:keys [x ys]}]
   (kind/vega-lite
    {:$schema "https://vega.github.io/schema/vega-lite/v5.json"
     :width 600
     :height 200
-    :data {:values (rows ds [x y])}
+    :data {:values (rows ds (into [x] ys))}
+    :transform [{:fold (mapv name ys) :as [:series :value]}]
     :mark {:type "line" :point true}
-    :encoding {:x {:field (name x) :type "quantitative"}
-               :y {:field (name y) :type "quantitative" :scale {:zero false}}}}))
+    :encoding (cond->  {:x {:field (name x) :type "quantitative"}
+                        :y {:field :value :type "quantitative"
+                            :title (if (= 1 (count ys)) (name (first ys)) "value")
+                            :scale {:zero false}}}
+                (< 1 (count ys))
+                (assoc :color {:field "series" :type "nominal" :title nil}))}))
 
 (defn midi->hz
   "Frequency of a MIDI note number; 69 is A4 = 440 Hz."

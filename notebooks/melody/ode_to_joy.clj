@@ -60,7 +60,7 @@ each played as a low note then the same note an octave up, in quick eighth notes
 
 (mh/piano-roll example {:start :start :length :length :pitch :pitch})
 
-(mh/line-chart example {:x :start :y :pitch})
+(mh/line-chart example {:x :start :ys [:pitch]})
 
 (mh/audio example {:pitch :pitch :length :length} :bpm 140)
 
@@ -70,7 +70,7 @@ each played as a low note then the same note an octave up, in quick eighth notes
 ;; ## Representing the Melody
 
 ;; We need to determine how we are going to represent the Ode to Joy melody such
-;; that it can be intepreted by these helpers.
+;; that it can be intepreted by these helpers. We can use a Column, the building block of the Tablecloth dataset.
 
 ;; ### 1. A column is the building block: pitch
 
@@ -146,7 +146,7 @@ each played as a low note then the same note an octave up, in quick eighth notes
 ;; Now that we've figured out how to represent and play the music represented in the dataset, we can start to manipulate it using the Column API. Our first manipulation will be transposition.
 
 ;; `(tcc/+ col 2)` adds 2 to every row. No loop needed.
-;; There are many more operations like this: see
+;; There are many more operations like this in Tablecloth's Column API: see
 ;; [some examples](https://scicloj.github.io/tablecloth/#operations).
 
 ;; Transposing means playing the same tune higher or lower, with every note
@@ -218,23 +218,28 @@ transposer
 ;; column holding the intervals between notes. Then from that we used cumulative
 ;; summing (cumsum) to build a column :transposer where each row holds the
 ;; distance from the original note. With this all we need to do is add that
-;; column to any starting note.
+;; column to any starting note. For example:
 
 (tcc/+ transposer (pitch->midi "B4"))
 
-;; ### 5. An operation returns a column or a single value: average pitch
+;; ### 5. An operation returns a column or a single value: highest note
 
-;; `tcc/+` returns a column. `tcc/mean` returns one number. The dataset versions of single-value operations also work on groups.
+;; We have been using `tcc/+`. This is a column operation that returns a column. Other operations return a single (scalar) number. `tcc/reduce-max` and `tcc/reduce-min` are examples. They return, respectively, the largest and smallest value in a column.
 
-;; How high does the tune sit? Take the average pitch:
+;; We can use them to find the highest and lowest pitch in the score.
 
-(tcc/mean (:pitch-midi notes))
+(-> notes
+    :pitch-midi
+    (#(hash-map :high-pitch (tcc/reduce-max %)
+                :low-pitch (tcc/reduce-min %))))
 
 ;; And for each bar, using the dataset version on groups:
 
 (-> notes
     (tc/group-by [:bar])
-    (tc/mean [:pitch-midi]))
+    (tc/aggregate {:high-pitch #(tcc/reduce-max (:pitch-midi %))
+                   :low-pitch  #(tcc/reduce-min (:pitch-midi %))})
+    (mh/line-chart {:x :bar :ys [:high-pitch :low-pitch]}))
 
 ;; ### 6. Comparisons return a true/false column: steps and leaps
 
