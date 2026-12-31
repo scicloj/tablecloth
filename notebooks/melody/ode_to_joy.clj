@@ -74,7 +74,7 @@ each played as a low note then the same note an octave up, in quick eighth notes
 
 ;; ### 1. A column is the building block: pitch
 
-;; A dataset is a set of named columns. Pull one out with its name, like `(:pitch melody)`. Column functions live in `tcc`, and usually take the column first.
+;; A dataset is a set of named columns. Pull one out with its name, like `(:pitch melody)`. Column functions live in `tcc`.
 
 (:pitch melody)
 
@@ -94,6 +94,10 @@ each played as a low note then the same note an octave up, in quick eighth notes
 (pitch->midi "G4")
 
 ;; Works. Now let's apply this to the whole `pitch` column of our melody.
+
+;; We'll use Clojure's pipe, `->`, which passes each result into the next step as its
+;; first argument. It fits Tablecloth well: `tc` functions take the dataset first, and
+;; `tcc` functions usually take the column first, so steps read from top to bottom.
 
 (-> melody
     (tc/add-column :pitch-midi (map pitch->midi (:pitch melody)))
@@ -243,55 +247,67 @@ transposer
 
 ;; ### 6. Comparisons return a true/false column: steps and leaps
 
-;; Use that column to pick the rows you want.
-
 ;; Most tunes move in small steps. A *leap* is a jump of more than a whole tone.
-;; Where are the leaps here?
+;; Where are the leaps in our segment of Ode to Joy?
 
 (def interval
   (tcc/- (:pitch-midi notes)
          (tcc/shift (:pitch-midi notes) 1)))
 
-;; Column functions take the column first, so they chain with `->`:
+;; `->` works on a single column just as it does on a dataset. `tcc/>` will return a column of boolean values.
 
 (def leap?
   (-> interval
       tcc/abs
       (tcc/> 2)))
 
-leap?
+(tcc/typeof leap?)
+
+;; Now lets select rows using this boolean column.
 
 (-> notes
     (tc/add-column :interval interval)
     (tc/select-rows leap?))
 
-;; Only four, and none before bar 9. That is why the opening is so easy to sing.
+;; Only four, and none before bar 9. 
 
 ;; ## Finale: harmony
 
-;; No new concepts here, just whole-column operations (concept 3) used to build chords.
+;; Okay now that we've walked through some basic examples of how we can use the
+;; Column API, let's play with Ode To Joy using some of what we've learned.
 
 ;; Playing two or more notes at once is called harmony. A simple way to make it
 ;; is to add a second voice that moves with the tune, a fixed distance above it.
-;; Seven semitones up is a *fifth*, and four is a *major third*. Together with the
-;; tune they make a chord on every note.
 
-;; Each voice is just the melody plus a constant, so a new column for each:
+;; We already have what we need: `transposer` holds the shape of the tune, so a new
+;; voice is that shape with a different starting note. Let's start one four semitones
+;; up, a *major third*. `mh/audio` plays several pitch columns at once when we give
+;; it a vector:
 
-(def chords
-  (-> notes
-      (tc/add-column :third (fn [ds] (tcc/+ (:pitch-midi ds) 4)))
-      (tc/add-column :fifth (fn [ds] (tcc/+ (:pitch-midi ds) 7)))))
+(def start (pitch->midi "B4"))
 
-(tc/head chords)
+(-> notes
+    (tc/add-column :third (tcc/+ transposer (+ start 4)))
+    (mh/audio {:pitch [:pitch-midi :third]
+               :length :duration-beats}
+              :bpm 140))
 
-;; `mh/audio` plays several pitch columns at once when we give it a vector:
+;; Hear how some notes sound off? The tune is in the key of G major, which uses only
+;; the notes G A B C D E F#. Four semitones up from A is C#, and from B is D#. Neither
+;; is in the key, and that affects more than half the notes in the tune.
 
-(mh/audio chords
-          {:pitch [:pitch-midi :third :fifth]
-           :length :duration-beats}
-          :bpm 140)
+;; Now start seven semitones up instead, a *fifth*:
 
-;; Because we only move every note by the same distance, a few notes will
-;; clash with the key. Try `7` and `12` (a fifth and an octave) for a safer sound.
+(-> notes
+    (tc/add-column :fifth (tcc/+ transposer (+ start 7)))
+    (mh/audio {:pitch [:pitch-midi :fifth]
+               :length :duration-beats}
+              :bpm 140))
 
+;; Much better. Every note is now in the key, and all we changed was one number.
+
+;; ## Where to next
+
+;; This covered the core ideas. The
+;; [Column API docs](https://scicloj.github.io/tablecloth/#column-api) cover the rest,
+;; including missing values, sorting and slicing.
