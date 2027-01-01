@@ -16,6 +16,11 @@
   (clay/write-html! "docs/column_exploration.html")
   ,)
 
+;; > **Historical exploration.** This page records early design work on the Column API.
+;; > Some namespaces and calls below predate the current API and are kept as written.
+;; > For current guidance, start with the guided [Ode to Joy tutorial](ode_to_joy.html),
+;; > then see the Column API section of the main documentation.
+;;
 ;; ## What is this exploration?
 ;; 
 ;; We want to add a `column` entity to tablecloth that parallels `dataset`. It will make
