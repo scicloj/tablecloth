@@ -321,7 +321,8 @@ transposer
 
 ;; So now you've learned some music theory as well as how the Tablecloth Column
 ;; API can be used to achieve practical results. To keep learning, please consult the
-;; [Column API docs](https://scicloj.github.io/tablecloth/#column-api).
+;; [Column API docs](https://scicloj.github.io/tablecloth/#column-api). For further
+;; examples, see the older [Column Exploration](column_exploration.html).
 
 ;; ---
 
