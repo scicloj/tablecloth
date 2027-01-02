@@ -4662,6 +4662,8 @@ To get a sequence of pairs, use `split->seq` function
 
 A `column` in tablecloth is a named sequence of typed data. It is the building block of the `dataset` since datasets are at base just a map of columns. Like `dataset`, the `column` is defined within `tech.ml.dataset`. In this section, we will show how you can interact with the column by itself.
 
+For a guided introduction, try the [Ode to Joy tutorial](ode_to_joy.html), which teaches the Column API through a short melody.
+
 Let's begin by requiring the Column API, which we suggest you alias as `tcc`:")
 
 (require '[tablecloth.column.api :as tcc])
