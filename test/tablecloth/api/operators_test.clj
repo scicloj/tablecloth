@@ -4,6 +4,9 @@
                               even? identity infinite? max min neg? not odd? odd? or pos? quot rem
                               unsigned-bit-shift-right zero?])
   (:require [tablecloth.api :refer [dataset]]
+            [tablecloth.api.lift-operators :as ds-lift]
+            [tablecloth.column.api]
+            [tablecloth.utils.codegen :as codegen]
             [tech.v3.datatype :refer [elemwise-datatype]]
             [midje.sweet :refer [fact facts => throws]])
   (:use [tablecloth.api.operators]))
@@ -191,3 +194,14 @@
    (fact "options apply to each group"
          (-> ds (tablecloth.api/group-by :label) (sum [:value] {:nan-strategy :keep}) (get "summary") vec)
          => [nil 19.0])))
+
+(facts
+ "about percentiles, which returns one value per percentage, not one per row"
+ (fact "is not lifted to the Dataset API"
+       (contains? (codegen/deserialize-lift-fn-lookup ds-lift/serialized-lift-fn-lookup) 'percentiles) => false
+       (ns-resolve 'tablecloth.api.operators 'percentiles) => nil
+       (ns-resolve 'tablecloth.api 'percentiles) => nil)
+ (fact "stays in the Column API"
+       (let [col (tablecloth.column.api/column [1 2 3 4])]
+         (vec (tablecloth.column.api/percentiles col [25 75])) => [1.25 3.75]
+         (vec (tablecloth.column.api.operators/percentiles col [25 75] {:estimation-type :r7})) => [1.75 3.25])))

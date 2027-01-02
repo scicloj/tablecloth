@@ -178,7 +178,7 @@
      not-eq
      odd?
      or
-     percentiles
+     ;; percentiles ;; returns one value per percentage, not one per row
      pos?
      pow
      quot

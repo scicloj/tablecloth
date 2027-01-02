@@ -3324,48 +3324,6 @@
        "Exceeded maximum number of columns allowed for operation.")))))))
 
 (defn
- percentiles
- "Applies the operation tablecloth.column.api.operators/percentiles to the columns selected by\n      `columns-selector` and returns a new ds with the the result in\n      `target-col`. This operation takes a maximum of 1 columns, so\n         `columns-selector` can yield no more than that many columns.\n      \n      `columns-selector can be:\n      - name\n      - sequence of names\n      - map of names with new names (rename)\n      - function which filter names (via column metadata)"
- ([ds target-col columns-selector percentages options]
-  (let
-   [selected-cols
-    (clojure.core/apply
-     clojure.core/vector
-     (tablecloth.api.dataset/columns
-      (tablecloth.api.columns/select-columns ds columns-selector)))
-    args-to-pass
-    (clojure.core/concat selected-cols [percentages options])]
-   (if
-    (clojure.core/>= 1 (clojure.core/count selected-cols))
-    (clojure.core/->>
-     args-to-pass
-     (clojure.core/apply tablecloth.column.api.operators/percentiles)
-     (tablecloth.api.columns/add-or-replace-column ds target-col))
-    (throw
-     (java.lang.Exception.
-      (clojure.core/str
-       "Exceeded maximum number of columns allowed for operation."))))))
- ([ds target-col columns-selector percentages]
-  (let
-   [selected-cols
-    (clojure.core/apply
-     clojure.core/vector
-     (tablecloth.api.dataset/columns
-      (tablecloth.api.columns/select-columns ds columns-selector)))
-    args-to-pass
-    (clojure.core/concat selected-cols [percentages])]
-   (if
-    (clojure.core/>= 1 (clojure.core/count selected-cols))
-    (clojure.core/->>
-     args-to-pass
-     (clojure.core/apply tablecloth.column.api.operators/percentiles)
-     (tablecloth.api.columns/add-or-replace-column ds target-col))
-    (throw
-     (java.lang.Exception.
-      (clojure.core/str
-       "Exceeded maximum number of columns allowed for operation.")))))))
-
-(defn
  sin
  "Applies the operation tablecloth.column.api.operators/sin to the columns selected by\n      `columns-selector` and returns a new ds with the the result in\n      `target-col`. This operation takes a maximum of 1 columns, so\n         `columns-selector` can yield no more than that many columns.\n      \n      `columns-selector can be:\n      - name\n      - sequence of names\n      - map of names with new names (rename)\n      - function which filter names (via column metadata)"
  ([ds target-col columns-selector options]
