@@ -218,7 +218,7 @@
            (vec (:c (op ds :c :a 2))) => (vec (col-op col-a 2))))
    (fact "keeps (column op scalar) order for noncommutative ops"
          (vec (:c (- ds :c :b 1))) => [9 19 29 39]
-         (vec (:c (/ ds :c :b 10))) => [1.0 2.0 3.0 4.0])
+         (vec (:c (/ (dataset {:b [10.0 20.0]}) :c :b 4))) => [2.5 5.0])
    (fact "keeps the Column op's missing values"
          (set (tablecloth.column.api/missing (:c (+ ds :c :a 1))))
          => (set (tablecloth.column.api/missing (tablecloth.column.api.operators/+ col-a 1))))
