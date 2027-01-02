@@ -959,7 +959,7 @@
 
 (defn
  *
- "Applies the operation tablecloth.column.api.operators/* to the columns selected by\n      `columns-selector` and returns a new ds with the the result in\n      `target-col`. null\n      \n      `columns-selector can be:\n      - name\n      - sequence of names\n      - map of names with new names (rename)\n      - function which filter names (via column metadata)"
+ "Applies the operation tablecloth.column.api.operators/* to the columns selected by\n      `columns-selector` and returns a new ds with the the result in\n      `target-col`. null\n      \n      `columns-selector can be:\n      - name\n      - sequence of names\n      - map of names with new names (rename)\n      - function which filter names (via column metadata)\n\n      With a trailing numeric `scalar`, `columns-selector` must yield\n      exactly one column; the result is (tablecloth.column.api.operators/* column scalar)."
  ([ds target-col columns-selector]
   (let
    [selected-cols
@@ -978,7 +978,32 @@
     (throw
      (java.lang.Exception.
       (clojure.core/str
-       "Exceeded maximum number of columns allowed for operation.")))))))
+       "Exceeded maximum number of columns allowed for operation."))))))
+ ([ds target-col columns-selector scalar]
+  (clojure.core/when-not
+   (clojure.core/number? scalar)
+   (throw
+    (java.lang.IllegalArgumentException.
+     (clojure.core/str
+      "Expected a numeric scalar, got: "
+      (clojure.core/pr-str scalar)))))
+  (let
+   [selected-cols
+    (tablecloth.api.dataset/columns
+     (tablecloth.api.columns/select-columns ds columns-selector))]
+   (if
+    (clojure.core/= 1 (clojure.core/count selected-cols))
+    (tablecloth.api.columns/add-or-replace-column
+     ds
+     target-col
+     (tablecloth.column.api.operators/*
+      (clojure.core/first selected-cols)
+      scalar))
+    (throw
+     (java.lang.Exception.
+      (clojure.core/str
+       "A scalar operand requires exactly one selected column, got "
+       (clojure.core/count selected-cols))))))))
 
 (defn
  min
@@ -1895,7 +1920,7 @@
 
 (defn
  -
- "Applies the operation tablecloth.column.api.operators/- to the columns selected by\n      `columns-selector` and returns a new ds with the the result in\n      `target-col`. null\n      \n      `columns-selector can be:\n      - name\n      - sequence of names\n      - map of names with new names (rename)\n      - function which filter names (via column metadata)"
+ "Applies the operation tablecloth.column.api.operators/- to the columns selected by\n      `columns-selector` and returns a new ds with the the result in\n      `target-col`. null\n      \n      `columns-selector can be:\n      - name\n      - sequence of names\n      - map of names with new names (rename)\n      - function which filter names (via column metadata)\n\n      With a trailing numeric `scalar`, `columns-selector` must yield\n      exactly one column; the result is (tablecloth.column.api.operators/- column scalar)."
  ([ds target-col columns-selector]
   (let
    [selected-cols
@@ -1914,7 +1939,32 @@
     (throw
      (java.lang.Exception.
       (clojure.core/str
-       "Exceeded maximum number of columns allowed for operation.")))))))
+       "Exceeded maximum number of columns allowed for operation."))))))
+ ([ds target-col columns-selector scalar]
+  (clojure.core/when-not
+   (clojure.core/number? scalar)
+   (throw
+    (java.lang.IllegalArgumentException.
+     (clojure.core/str
+      "Expected a numeric scalar, got: "
+      (clojure.core/pr-str scalar)))))
+  (let
+   [selected-cols
+    (tablecloth.api.dataset/columns
+     (tablecloth.api.columns/select-columns ds columns-selector))]
+   (if
+    (clojure.core/= 1 (clojure.core/count selected-cols))
+    (tablecloth.api.columns/add-or-replace-column
+     ds
+     target-col
+     (tablecloth.column.api.operators/-
+      (clojure.core/first selected-cols)
+      scalar))
+    (throw
+     (java.lang.Exception.
+      (clojure.core/str
+       "A scalar operand requires exactly one selected column, got "
+       (clojure.core/count selected-cols))))))))
 
 (defn
  or
@@ -2576,7 +2626,7 @@
 
 (defn
  /
- "Applies the operation tablecloth.column.api.operators// to the columns selected by\n      `columns-selector` and returns a new ds with the the result in\n      `target-col`. null\n      \n      `columns-selector can be:\n      - name\n      - sequence of names\n      - map of names with new names (rename)\n      - function which filter names (via column metadata)"
+ "Applies the operation tablecloth.column.api.operators// to the columns selected by\n      `columns-selector` and returns a new ds with the the result in\n      `target-col`. null\n      \n      `columns-selector can be:\n      - name\n      - sequence of names\n      - map of names with new names (rename)\n      - function which filter names (via column metadata)\n\n      With a trailing numeric `scalar`, `columns-selector` must yield\n      exactly one column; the result is (tablecloth.column.api.operators// column scalar)."
  ([ds target-col columns-selector]
   (let
    [selected-cols
@@ -2595,7 +2645,32 @@
     (throw
      (java.lang.Exception.
       (clojure.core/str
-       "Exceeded maximum number of columns allowed for operation.")))))))
+       "Exceeded maximum number of columns allowed for operation."))))))
+ ([ds target-col columns-selector scalar]
+  (clojure.core/when-not
+   (clojure.core/number? scalar)
+   (throw
+    (java.lang.IllegalArgumentException.
+     (clojure.core/str
+      "Expected a numeric scalar, got: "
+      (clojure.core/pr-str scalar)))))
+  (let
+   [selected-cols
+    (tablecloth.api.dataset/columns
+     (tablecloth.api.columns/select-columns ds columns-selector))]
+   (if
+    (clojure.core/= 1 (clojure.core/count selected-cols))
+    (tablecloth.api.columns/add-or-replace-column
+     ds
+     target-col
+     (tablecloth.column.api.operators//
+      (clojure.core/first selected-cols)
+      scalar))
+    (throw
+     (java.lang.Exception.
+      (clojure.core/str
+       "A scalar operand requires exactly one selected column, got "
+       (clojure.core/count selected-cols))))))))
 
 (defn
  bit-or
@@ -3013,7 +3088,7 @@
 
 (defn
  +
- "Applies the operation tablecloth.column.api.operators/+ to the columns selected by\n      `columns-selector` and returns a new ds with the the result in\n      `target-col`. null\n      \n      `columns-selector can be:\n      - name\n      - sequence of names\n      - map of names with new names (rename)\n      - function which filter names (via column metadata)"
+ "Applies the operation tablecloth.column.api.operators/+ to the columns selected by\n      `columns-selector` and returns a new ds with the the result in\n      `target-col`. null\n      \n      `columns-selector can be:\n      - name\n      - sequence of names\n      - map of names with new names (rename)\n      - function which filter names (via column metadata)\n\n      With a trailing numeric `scalar`, `columns-selector` must yield\n      exactly one column; the result is (tablecloth.column.api.operators/+ column scalar)."
  ([ds target-col columns-selector]
   (let
    [selected-cols
@@ -3032,7 +3107,32 @@
     (throw
      (java.lang.Exception.
       (clojure.core/str
-       "Exceeded maximum number of columns allowed for operation.")))))))
+       "Exceeded maximum number of columns allowed for operation."))))))
+ ([ds target-col columns-selector scalar]
+  (clojure.core/when-not
+   (clojure.core/number? scalar)
+   (throw
+    (java.lang.IllegalArgumentException.
+     (clojure.core/str
+      "Expected a numeric scalar, got: "
+      (clojure.core/pr-str scalar)))))
+  (let
+   [selected-cols
+    (tablecloth.api.dataset/columns
+     (tablecloth.api.columns/select-columns ds columns-selector))]
+   (if
+    (clojure.core/= 1 (clojure.core/count selected-cols))
+    (tablecloth.api.columns/add-or-replace-column
+     ds
+     target-col
+     (tablecloth.column.api.operators/+
+      (clojure.core/first selected-cols)
+      scalar))
+    (throw
+     (java.lang.Exception.
+      (clojure.core/str
+       "A scalar operand requires exactly one selected column, got "
+       (clojure.core/count selected-cols))))))))
 
 (defn
  abs
