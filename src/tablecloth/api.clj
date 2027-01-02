@@ -33,9 +33,14 @@
       - name
       - sequence of names
       - map of names with new names (rename)
-      - function which filter names (via column metadata)"
+      - function which filter names (via column metadata)
+
+      With a trailing numeric `scalar`, `columns-selector` must yield
+      exactly one column; the result is (tablecloth.column.api.operators/* column scalar)."
   ([ds target-col columns-selector]
-  (tablecloth.api.operators/* ds target-col columns-selector)))
+  (tablecloth.api.operators/* ds target-col columns-selector))
+  ([ds target-col columns-selector scalar]
+  (tablecloth.api.operators/* ds target-col columns-selector scalar)))
 
 
 (defn +
@@ -47,9 +52,14 @@
       - name
       - sequence of names
       - map of names with new names (rename)
-      - function which filter names (via column metadata)"
+      - function which filter names (via column metadata)
+
+      With a trailing numeric `scalar`, `columns-selector` must yield
+      exactly one column; the result is (tablecloth.column.api.operators/+ column scalar)."
   ([ds target-col columns-selector]
-  (tablecloth.api.operators/+ ds target-col columns-selector)))
+  (tablecloth.api.operators/+ ds target-col columns-selector))
+  ([ds target-col columns-selector scalar]
+  (tablecloth.api.operators/+ ds target-col columns-selector scalar)))
 
 
 (defn -
@@ -61,9 +71,14 @@
       - name
       - sequence of names
       - map of names with new names (rename)
-      - function which filter names (via column metadata)"
+      - function which filter names (via column metadata)
+
+      With a trailing numeric `scalar`, `columns-selector` must yield
+      exactly one column; the result is (tablecloth.column.api.operators/- column scalar)."
   ([ds target-col columns-selector]
-  (tablecloth.api.operators/- ds target-col columns-selector)))
+  (tablecloth.api.operators/- ds target-col columns-selector))
+  ([ds target-col columns-selector scalar]
+  (tablecloth.api.operators/- ds target-col columns-selector scalar)))
 
 
 (defn ->array
@@ -83,9 +98,14 @@
       - name
       - sequence of names
       - map of names with new names (rename)
-      - function which filter names (via column metadata)"
+      - function which filter names (via column metadata)
+
+      With a trailing numeric `scalar`, `columns-selector` must yield
+      exactly one column; the result is (tablecloth.column.api.operators// column scalar)."
   ([ds target-col columns-selector]
-  (tablecloth.api.operators// ds target-col columns-selector)))
+  (tablecloth.api.operators// ds target-col columns-selector))
+  ([ds target-col columns-selector scalar]
+  (tablecloth.api.operators// ds target-col columns-selector scalar)))
 
 
 (defn <

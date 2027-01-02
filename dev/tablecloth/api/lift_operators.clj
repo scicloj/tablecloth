@@ -52,16 +52,22 @@
     the result in the target column.
 
     Resulting signature:
-    (lift-op [fn-sym fn-meta opts]) => (fn [ds columns-selector target-col] ...)"
-  [fn-sym {:keys [arglists]} {:keys [return-ds? make-aggregator?]
+    (lift-op [fn-sym fn-meta opts]) => (fn [ds columns-selector target-col] ...)
+
+    With `:scalar-arity?`, also adds (fn [ds target-col columns-selector scalar] ...),
+    which applies `fn-sym` to one selected column and `scalar`, in that order."
+  [fn-sym {:keys [arglists]} {:keys [return-ds? make-aggregator? scalar-arity?]
                               :or {return-ds? false
-                                   make-aggregator? false}}]
+                                   make-aggregator? false
+                                   scalar-arity? false}}]
   (let [defn (symbol "defn")
         let (symbol "let")
         max-cols (max-cols-allowed arglists)
         lifted-arglists (convert-arglists arglists return-ds?)
         new-fn-sym (symbol (name fn-sym))
-        new-docstring (build-docstring fn-sym arglists)]
+        new-docstring (cond-> (build-docstring fn-sym arglists)
+                        scalar-arity? (str "\n\n      With a trailing numeric `scalar`, `columns-selector` must yield
+      exactly one column; the result is (" fn-sym " column scalar)."))]
     `(~defn ~new-fn-sym
       ~new-docstring
       ~@(for [args lifted-arglists]
@@ -93,7 +99,16 @@
                  (->> ~'args-to-pass
                       (apply ~fn-sym)
                       ~(if return-ds? `(add-or-replace-column ~'ds ~'target-col) `(identity)))
-                 (throw (Exception. (str "Exceeded maximum number of columns allowed for operation.")))))))))))
+                 (throw (Exception. (str "Exceeded maximum number of columns allowed for operation."))))))))
+      ~@(when scalar-arity?
+          [`([~'ds ~'target-col ~'columns-selector ~'scalar]
+             (when-not (number? ~'scalar)
+               (throw (IllegalArgumentException. (str "Expected a numeric scalar, got: " (pr-str ~'scalar)))))
+             (~let [~'selected-cols (columns (select-columns ~'ds ~'columns-selector))]
+              (if (= 1 (count ~'selected-cols))
+                (add-or-replace-column ~'ds ~'target-col (~fn-sym (first ~'selected-cols) ~'scalar))
+                (throw (Exception. (str "A scalar operand requires exactly one selected column, got "
+                                        (count ~'selected-cols)))))))]))))
 
 (def serialized-lift-fn-lookup
   {'[distance
@@ -117,11 +132,8 @@
      sum-fast
      variance]
     {:lift-fn lift-op :optional-args {:make-aggregator? true}}
-   '[*
-     +
-     -
-     /
-     <
+   '[* + - /] {:lift-fn lift-op :optional-args {:return-ds? true :scalar-arity? true}}
+   '[<
      <=
      >
      >=

@@ -71,5 +71,20 @@
   (get-in (codegen/deserialize-lift-fn-lookup column-lift/serialized-lift-fn-lookup) ['+ :optional-args]) => nil
   (get-in (codegen/deserialize-lift-fn-lookup ds-lift/serialized-lift-fn-lookup) ['mean :optional-args])
   => {:make-aggregator? true}
-  (get-in (codegen/deserialize-lift-fn-lookup ds-lift/serialized-lift-fn-lookup) ['+ :optional-args])
+  (doseq [op '[+ - * /]]
+    (get-in (codegen/deserialize-lift-fn-lookup ds-lift/serialized-lift-fn-lookup) [op :optional-args])
+    => {:return-ds? true :scalar-arity? true})
+  (get-in (codegen/deserialize-lift-fn-lookup ds-lift/serialized-lift-fn-lookup) ['cumsum :optional-args])
   => {:return-ds? true})
+
+(facts "scalar arity"
+  (let [fn-meta {:arglists '([x y] [x y & args])}
+        with-scalar (ds-lift/lift-op 'src.ns/- fn-meta {:return-ds? true :scalar-arity? true})
+        without (ds-lift/lift-op 'src.ns/- fn-meta {:return-ds? true})]
+    (fact "adds a trailing scalar arity beside the selector-only one"
+      (map first (arities with-scalar)) => '([ds target-col columns-selector]
+                                             [ds target-col columns-selector scalar]))
+    (fact "applies the operation to the column, then the scalar"
+      (contains-form? with-scalar '(src.ns/- (clojure.core/first selected-cols) scalar)) => true)
+    (fact "is off by default"
+      (map first (arities without)) => '([ds target-col columns-selector]))))

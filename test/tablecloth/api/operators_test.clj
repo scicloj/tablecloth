@@ -205,3 +205,32 @@
        (let [col (tablecloth.column.api/column [1 2 3 4])]
          (vec (tablecloth.column.api/percentiles col [25 75])) => [1.25 3.75]
          (vec (tablecloth.column.api.operators/percentiles col [25 75] {:estimation-type :r7})) => [1.75 3.25])))
+
+(facts
+ "about + - * / with a trailing numeric scalar"
+ (let [ds (dataset {:a [1 2 nil 4] :b [10 20 30 40]})
+       col-a (:a ds)]
+   (fact "each op matches the Column op applied to (column scalar)"
+         (doseq [[op col-op] [[+ tablecloth.column.api.operators/+]
+                              [- tablecloth.column.api.operators/-]
+                              [* tablecloth.column.api.operators/*]
+                              [/ tablecloth.column.api.operators//]]]
+           (vec (:c (op ds :c :a 2))) => (vec (col-op col-a 2))))
+   (fact "keeps (column op scalar) order for noncommutative ops"
+         (vec (:c (- ds :c :b 1))) => [9 19 29 39]
+         (vec (:c (/ (dataset {:b [10.0 20.0]}) :c :b 4))) => [2.5 5.0])
+   (fact "keeps the Column op's missing values"
+         (set (tablecloth.column.api/missing (:c (+ ds :c :a 1))))
+         => (set (tablecloth.column.api/missing (tablecloth.column.api.operators/+ col-a 1))))
+   (fact "keeps the other columns and the public API delegates"
+         (tablecloth.api/column-names (+ ds :c :b 1)) => [:a :b :c]
+         (vec (:c (tablecloth.api/* ds :c :b 2))) => [20 40 60 80])
+   (fact "requires exactly one selected column"
+         (+ ds :c [:a :b] 1) => (throws Exception #"exactly one selected column")
+         (+ ds :c [] 1) => (throws Exception #"exactly one selected column"))
+   (fact "requires a numeric scalar"
+         (+ ds :c :a :b) => (throws IllegalArgumentException)
+         (+ ds :c :a "1") => (throws IllegalArgumentException))
+   (fact "selector-only calls are unchanged"
+         (vec (:c (- ds :c [:b :a]))) => (vec (tablecloth.column.api.operators/- (:b ds) col-a))
+         (vec (:c (/ ds :c [:b]))) => (vec (tablecloth.column.api.operators// (:b ds))))))
